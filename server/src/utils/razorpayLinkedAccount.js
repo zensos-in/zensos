@@ -1145,9 +1145,44 @@ function applyAccountWebhookToSeller(seller, account) {
   });
 }
 
+function applyRouteProductWebhookToSeller(seller, product) {
+  if (!seller || !product) return;
+
+  if (product.id) {
+    seller.razorpayProductId = product.id;
+  }
+
+  const activationStatus = String(product.activation_status || product.status || "").toLowerCase();
+  if (activationStatus === "activated") {
+    seller.razorpayAccountStatus = "active";
+    seller.payoutStatus = "enabled";
+    seller.linkedAccountOnboardingStatus = LINKED_ACCOUNT_ONBOARDING.PAYOUT_ENABLED;
+    seller.razorpayOnboardingError = "";
+  } else if (activationStatus === "suspended") {
+    seller.razorpayAccountStatus = "suspended";
+    seller.payoutStatus = "suspended";
+  } else if (activationStatus === "needs_clarification" || activationStatus === "rejected") {
+    seller.payoutStatus = "blocked";
+    seller.linkedAccountOnboardingStatus = LINKED_ACCOUNT_ONBOARDING.LINKED_ACCOUNT_FAILED;
+    seller.razorpayOnboardingError = `Razorpay Route product status: ${activationStatus}`.slice(0, 500);
+  } else if (seller.razorpayAccountId) {
+    seller.payoutStatus = "blocked";
+    seller.linkedAccountOnboardingStatus = LINKED_ACCOUNT_ONBOARDING.LINKED_ACCOUNT_CREATED;
+  }
+
+  recordComplianceEvent(seller, "razorpay_route_product_webhook_sync", "system", {
+    razorpayProductId: seller.razorpayProductId || "",
+    activationStatus,
+    razorpayAccountStatus: seller.razorpayAccountStatus,
+    payoutStatus: seller.payoutStatus,
+    linkedAccountOnboardingStatus: seller.linkedAccountOnboardingStatus,
+  });
+}
+
 module.exports = {
   LINKED_ACCOUNT_ONBOARDING,
   applyAccountWebhookToSeller,
+  applyRouteProductWebhookToSeller,
   buildLinkedAccountPayload,
   buildStakeholderPayload,
   collectAddressIssues,

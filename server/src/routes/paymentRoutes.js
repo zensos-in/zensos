@@ -10,7 +10,10 @@ const AuditLog = require("../models/AuditLog");
 const DeliverySubscription = require("../models/DeliverySubscription");
 const auth = require("../middleware/auth");
 const { collectKycIssues, isPayoutEligible, recordComplianceEvent } = require("../utils/kycCompliance");
-const { applyAccountWebhookToSeller } = require("../utils/razorpayLinkedAccount");
+const {
+  applyAccountWebhookToSeller,
+  applyRouteProductWebhookToSeller,
+} = require("../utils/razorpayLinkedAccount");
 const { trySendOrderConfirmationForParentOrder } = require("../utils/orderConfirmation");
 const {
   getVendorTransferAmountPaise,
@@ -96,6 +99,13 @@ router.post("/webhook", async (req, res) => {
         break;
       case "account.updated":
         await handleAccountUpdated(req.body.payload.account.entity);
+        break;
+      case "product.route.activated":
+      case "product.route.under_review":
+      case "product.route.needs_clarification":
+      case "product.route.suspended":
+      case "product.route.rejected":
+        await handleRouteProductEvent(req.body.payload?.product?.entity);
         break;
       default:
         console.log(`[Webhook] Unhandled event: ${event}`);
@@ -323,6 +333,23 @@ async function handleAccountUpdated(account) {
   const seller = await Seller.findOne({ razorpayAccountId });
   if (seller) {
     applyAccountWebhookToSeller(seller, account);
+    await seller.save();
+  }
+}
+
+async function handleRouteProductEvent(product) {
+  const razorpayAccountId = product?.account_id;
+  if (!razorpayAccountId) {
+    console.warn("[product.route.*] Missing account_id in webhook payload");
+    return;
+  }
+  console.log(
+    `[product.route.*] Account: ${razorpayAccountId}, Product: ${product.id || "n/a"}, Status: ${product.activation_status || product.status || "n/a"}`
+  );
+
+  const seller = await Seller.findOne({ razorpayAccountId });
+  if (seller) {
+    applyRouteProductWebhookToSeller(seller, product);
     await seller.save();
   }
 }

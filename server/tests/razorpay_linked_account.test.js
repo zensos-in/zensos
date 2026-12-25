@@ -1,6 +1,7 @@
 const assert = require("assert");
 const { encrypt } = require("../src/utils/encryption");
 const {
+  applyRouteProductWebhookToSeller,
   buildLinkedAccountPayload,
   buildStakeholderPayload,
   collectAddressIssues,
@@ -172,6 +173,26 @@ function run() {
   );
   assert.strictEqual(resolveAccountStatus({ status: "activated" }).mappedStatus, "active");
   assert.strictEqual(resolveAccountStatus({ status: "suspended" }).mappedStatus, "suspended");
+
+  // 13. product.route.activated webhook updates product ID, account status, payout & onboarding status
+  const webhookSeller = {
+    razorpayAccountId: "acc_UGDOj4VMTHy8j2",
+    razorpayProductId: "",
+    razorpayAccountStatus: "pending",
+    payoutStatus: "blocked",
+    linkedAccountOnboardingStatus: "linked_account_pending",
+    razorpayOnboardingError: "old error",
+  };
+  applyRouteProductWebhookToSeller(webhookSeller, {
+    id: "acc_prd_999",
+    account_id: "acc_UGDOj4VMTHy8j2",
+    activation_status: "activated",
+  });
+  assert.strictEqual(webhookSeller.razorpayProductId, "acc_prd_999");
+  assert.strictEqual(webhookSeller.razorpayAccountStatus, "active");
+  assert.strictEqual(webhookSeller.payoutStatus, "enabled");
+  assert.strictEqual(webhookSeller.linkedAccountOnboardingStatus, "payout_enabled");
+  assert.strictEqual(webhookSeller.razorpayOnboardingError, "");
 
   console.log("All razorpay_linked_account tests passed.");
 }
