@@ -17,10 +17,10 @@ type ZensosLogoProps = {
 };
 
 /**
- * Theme-aware Zensos mark in a fixed-size frame. Both PNGs are centered with
+ * Theme-aware ZENSOS mark in a fixed-size frame. Both PNGs are centered with
  * object-contain inside the same box so switching themes does not resize the UI.
  */
-export function ZensosLogo({ size = "md", className = "", alt = "Zensos" }: ZensosLogoProps) {
+export function ZensosLogo({ size = "md", className = "", alt = "ZENSOS" }: ZensosLogoProps) {
   const boxClass = LOGO_BOX[size];
 
   return (

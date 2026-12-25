@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 const LAST_UPDATED = "2 July 2025";
 const CONTACT_EMAIL = "naik@shankaraonline.com";
-const PLATFORM_NAME = "Zensos";
+const PLATFORM_NAME = "ZENSOS";
 const PLATFORM_URL = "https://zensos.in";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

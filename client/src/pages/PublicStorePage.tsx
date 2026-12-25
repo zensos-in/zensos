@@ -1182,7 +1182,7 @@ const options = {
   amount: amount * 100, // paise
   currency,
 
-  name: seller?.businessName || "Zensos Marketplace",
+  name: seller?.businessName || "ZENSOS Marketplace",
 
   description: `Unified Checkout - ${subOrders.length} Shop(s)`,
 
@@ -1383,11 +1383,11 @@ rzp.open(); } catch (err: any) {
       <main className="mx-auto flex min-h-screen w-full max-w-4xl items-center justify-center px-4 py-10">
         <div className="surface-card-strong rounded-[30px] p-8 text-center">
           <div className="mb-3 inline-flex items-center rounded-2xl border border-orange-100 bg-white/85 px-4 py-2 dark:border-orange-900/40 dark:bg-slate-950/80">
-            <ZensosLogo size="md" alt="Zensos" />
+            <ZensosLogo size="md" alt="ZENSOS" />
           </div>
           <h1 className="font-heading text-2xl font-bold text-slate-900 dark:text-slate-100">Store Not Found</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{error || "This seller link is unavailable."}</p>
-          <Link to="/login" className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"><AppIcon name="login" className="text-[14px]" />Sign In to Zensos</Link>
+          <Link to="/login" className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"><AppIcon name="login" className="text-[14px]" />Sign In to ZENSOS</Link>
         </div>
       </main>
     );
@@ -2393,7 +2393,7 @@ rzp.open(); } catch (err: any) {
       <p>
         <span className="inline-flex flex-wrap items-center justify-center gap-2 text-slate-500">
           <span>Powered by</span>
-          <ZensosLogo size="sm" alt="Zensos" />
+          <ZensosLogo size="sm" alt="ZENSOS" />
         </span>
       </p>
     </footer>

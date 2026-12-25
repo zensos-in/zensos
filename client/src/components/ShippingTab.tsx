@@ -320,7 +320,7 @@ export function ShippingTab({
           key: keyId,
           amount: amountPaise,
           currency: currency || "INR",
-          name: "Zensos",
+          name: "ZENSOS",
           description: "Delivery Partner Add-on (₹200 + 18% GST)",
           order_id: orderId,
           handler: async function (response: any) {

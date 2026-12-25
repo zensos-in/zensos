@@ -2,9 +2,9 @@ const shiprocket = require("./shiprocket");
 const clickpost = require("./clickpost");
 
 /**
- * Unified Multi-Provider Logistics Manager for Zensos
+ * Unified Multi-Provider Logistics Manager for ZENSOS
  * Supports Shiprocket, NimbusPost, Velocity, ClickPost, and Self/Manual Dispatch.
- * Zensos operates purely as a software bridge — freight costs and wallets belong 100% to the seller.
+ * ZENSOS operates purely as a software bridge — freight costs and wallets belong 100% to the seller.
  */
 
 async function createShipmentOrder(options) {

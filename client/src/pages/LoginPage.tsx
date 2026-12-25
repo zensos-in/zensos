@@ -670,7 +670,7 @@ export function LoginPage() {
               key: rzpKey,
               amount: amountPaise,
               currency: currency || "INR",
-              name: "Zensos",
+              name: "ZENSOS",
               description: `${selectedPlan} Plan (${billingCycle === "QUARTERLY" ? "Quarterly · 3 Months" : "Monthly · 1 Month"}) Subscription`,
               order_id: orderId,
               handler: async function (response: any) {
@@ -824,7 +824,7 @@ export function LoginPage() {
         {/* ── Left: Hero ─────────────────────────────────────────────── */}
         <section className="order-2 space-y-6 text-center lg:order-1 lg:space-y-7 lg:text-left">
           <div className="inline-flex items-center rounded-2xl border border-orange-100 bg-white/85 px-4 py-2 shadow-sm dark:border-orange-900/40 dark:bg-slate-950/80">
-            <ZensosLogo size="md" alt="Zensos" />
+            <ZensosLogo size="md" alt="ZENSOS" />
           </div>
           <h1 className="font-heading text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-5xl dark:text-slate-100">
             {mode === "login"
@@ -1817,7 +1817,7 @@ export function LoginPage() {
       </main>
       <footer className="px-3 pb-2 text-center text-xs text-slate-400 sm:px-4">
         <span className="inline-flex flex-wrap items-center justify-center gap-2 text-slate-500">
-          <ZensosLogo size="sm" alt="Zensos" />
+          <ZensosLogo size="sm" alt="ZENSOS" />
           <span className="font-semibold">Your Store. Your Link. Your Sales.</span>
         </span>
       </footer>

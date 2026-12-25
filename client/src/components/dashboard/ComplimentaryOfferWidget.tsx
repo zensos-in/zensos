@@ -32,12 +32,12 @@ const STATUS_CONFIG: Record<
   in_production: {
     label: "In Production · Crafting Reels",
     badgeClass: "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700",
-    description: "Your 2 promotional reels are currently being edited and styled by the Zensos media team.",
+    description: "Your 2 promotional reels are currently being edited and styled by the ZENSOS media team.",
   },
   reels_published: {
     label: "2 Reels Live on Instagram",
     badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700",
-    description: "Your brand feature reels are live on the official Zensos Instagram handle! Check the links below.",
+    description: "Your brand feature reels are live on the official ZENSOS Instagram handle! Check the links below.",
   },
   ad_running: {
     label: "₹500 Meta Ad Campaign Live",
@@ -47,7 +47,7 @@ const STATUS_CONFIG: Record<
   completed: {
     label: "Offer Completed",
     badgeClass: "bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-700",
-    description: "Your complimentary 2 Reels and ₹500 Meta Ad boost have been fully delivered. Thank you for partnering with Zensos!",
+    description: "Your complimentary 2 Reels and ₹500 Meta Ad boost have been fully delivered. Thank you for partnering with ZENSOS!",
   },
 };
 

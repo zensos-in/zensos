@@ -1,8 +1,8 @@
-# Zensos 🛍️
+# ZENSOS 🛍️
 
 **Your Store. Your Link. Your Sales.**
 
-Zensos is a free platform for small sellers to create online stores, share links on WhatsApp, accept UPI payments, and manage orders.
+ZENSOS is a free platform for small sellers to create online stores, share links on WhatsApp, accept UPI payments, and manage orders.
 
 ## ✨ Features
 - Phone OTP login & store registration

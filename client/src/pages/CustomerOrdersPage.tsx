@@ -392,7 +392,7 @@ export function CustomerOrdersPage() {
         {/* ── Footer ────────────────────────────────────────────── */}
         <footer className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
           <span>Powered by</span>
-          <ZensosLogo size="sm" alt="Zensos" />
+          <ZensosLogo size="sm" alt="ZENSOS" />
         </footer>
       </div>
     </main>

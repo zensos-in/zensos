@@ -68,7 +68,7 @@ function AppShell() {
                 </div>
               ) : (
                 <Link to="/" className="focus:outline-none">
-                  <ZensosLogo size="lg" alt="Zensos" />
+                  <ZensosLogo size="lg" alt="ZENSOS" />
                 </Link>
               )}
               {location.pathname === "/contact-us" && (

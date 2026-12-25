@@ -1590,7 +1590,7 @@ export function DashboardPage() {
           )}
           <div>
 
-            <h1 className="font-heading text-xl font-bold text-slate-900 sm:text-2xl">{seller?.businessName || "Zensos"}</h1>
+            <h1 className="font-heading text-xl font-bold text-slate-900 sm:text-2xl">{seller?.businessName || "ZENSOS"}</h1>
           </div>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

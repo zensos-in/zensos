@@ -59,7 +59,7 @@ export const COMPLIMENTARY_OFFER_CONFIG: ComplimentaryOfferConfig = {
         "We help your brand reach a wider audience, maximize awareness and store visits by running a Meta Ad campaign worth INR 500 for the reels we create for your brand on ZENSOS.",
     },
   ],
-  modalTitle: "Terms & Conditions: Zensos Complimentary Offer",
+  modalTitle: "Terms & Conditions: ZENSOS Complimentary Offer",
   terms: [
     {
       number: 1,
@@ -71,25 +71,25 @@ export const COMPLIMENTARY_OFFER_CONFIG: ComplimentaryOfferConfig = {
       number: 2,
       title: "Content Ownership & Placement",
       content:
-        "The 2 co-branding Reels will be produced by Zensos and published on the official Zensos Instagram handle. This is a co-branding feature on our platform, not a custom video production or influencer marketing service. We do not provide raw video files or content for clients to post on their own personal or business social media accounts.",
+        "The 2 co-branding Reels will be produced by ZENSOS and published on the official ZENSOS Instagram handle. This is a co-branding feature on our platform, not a custom video production or influencer marketing service. We do not provide raw video files or content for clients to post on their own personal or business social media accounts.",
     },
     {
       number: 3,
       title: "No On-Site Shoots",
       content:
-        "All content will be created remotely by the Zensos team using brand assets, logos, and product information provided by the client. We will not conduct physical, on-site video shoots at the client’s location as part of this offer.",
+        "All content will be created remotely by the ZENSOS team using brand assets, logos, and product information provided by the client. We will not conduct physical, on-site video shoots at the client’s location as part of this offer.",
     },
     {
       number: 4,
       title: "Ad Spend & Distribution",
       content:
-        "The ₹500 Meta Ads boost is entirely managed and funded by Zensos. The ads will be run exclusively through the Zensos Meta/Instagram advertising accounts to promote the featured Reels. Ads will not be run on the client’s ad accounts or on any external platforms such as Google, YouTube, or LinkedIn.",
+        "The ₹500 Meta Ads boost is entirely managed and funded by ZENSOS. The ads will be run exclusively through the ZENSOS Meta/Instagram advertising accounts to promote the featured Reels. Ads will not be run on the client’s ad accounts or on any external platforms such as Google, YouTube, or LinkedIn.",
     },
     {
       number: 5,
       title: "Asset Requirements",
       content:
-        "To fulfill the offer, clients must provide high-quality product images and basic business details within 14 days of onboarding. Zensos reserves the right to delay or forfeit the feature if the required assets are not provided.",
+        "To fulfill the offer, clients must provide high-quality product images and basic business details within 14 days of onboarding. ZENSOS reserves the right to delay or forfeit the feature if the required assets are not provided.",
     },
     {
       number: 6,

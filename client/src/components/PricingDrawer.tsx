@@ -174,7 +174,7 @@ export function PricingDrawer({ open, onClose }: PricingDrawerProps) {
           key: razorpayKey,
           amount: purchaseRes.amountPaise,
           currency: purchaseRes.currency || "INR",
-          name: "Zensos",
+          name: "ZENSOS",
           description: `Subscription: ${planKey} (incl. 18% GST)`,
           order_id: purchaseRes.orderId,
           handler: async function (response: any) {

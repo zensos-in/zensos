@@ -45,7 +45,7 @@ function sanitizeSubjectLine(value = "", maxLength = 80) {
   return String(value).replace(/[\r\n]+/g, " ").trim().slice(0, maxLength);
 }
 
-function getSender(displayName = "Zensos") {
+function getSender(displayName = "ZENSOS") {
   const customFrom = String(process.env.SMTP_FROM || "").trim();
   if (customFrom) {
     // If SMTP_FROM contains quotes around name or is raw, strip inverted commas around the display name
@@ -62,23 +62,23 @@ function getOtpEmailContent({ purpose, intent = "", businessName = "", productTi
 
   const templates = {
     auth: {
-      subject: isLogin ? "Your Zensos login code" : "Verify your email for Zensos",
+      subject: isLogin ? "Your ZENSOS login code" : "Verify your email for ZENSOS",
       headline: isLogin ? "Sign in to your seller dashboard" : "Verify your email address",
       reason: isLogin
-        ? "You (or someone using your phone and email) requested a one-time code to <strong>sign in</strong> to your Zensos seller account."
-        : "You requested a one-time code to <strong>verify your email</strong> and continue setting up your Zensos seller account.",
+        ? "You (or someone using your phone and email) requested a one-time code to <strong>sign in</strong> to your ZENSOS seller account."
+        : "You requested a one-time code to <strong>verify your email</strong> and continue setting up your ZENSOS seller account.",
       action: isLogin
         ? "Enter the code below on the <strong>login</strong> screen to access your dashboard."
         : "Enter the code below on the <strong>registration</strong> screen to verify your email and continue.",
       warning: isLogin
         ? "If you did not try to sign in, you can ignore this email. Your account stays secure."
-        : "If you did not start registration on Zensos, you can ignore this email.",
+        : "If you did not start registration on ZENSOS, you can ignore this email.",
     },
     profile_delete: {
-      subject: "Confirm permanent account deletion — Zensos",
+      subject: "Confirm permanent account deletion — ZENSOS",
       headline: "Confirm account deletion",
       reason:
-        "You requested to <strong>permanently delete your Zensos seller profile</strong>, including your store settings and account access.",
+        "You requested to <strong>permanently delete your ZENSOS seller profile</strong>, including your store settings and account access.",
       action:
         "Enter the code below on the profile page to confirm deletion. <strong>This cannot be undone.</strong>",
       warning:
@@ -87,20 +87,20 @@ function getOtpEmailContent({ purpose, intent = "", businessName = "", productTi
     product_delete: {
       subject: safeProduct
         ? `Confirm product deletion: ${sanitizeSubjectLine(productTitle)}`
-        : "Confirm product deletion — Zensos",
+        : "Confirm product deletion — ZENSOS",
       headline: "Confirm product deletion",
       reason: safeProduct
         ? `You requested to <strong>permanently delete</strong> the product <strong>&ldquo;${safeProduct}&rdquo;</strong> from your store.`
-        : "You requested to <strong>permanently delete a product</strong> from your Zensos store.",
+        : "You requested to <strong>permanently delete a product</strong> from your ZENSOS store.",
       action: "Enter the code below on the products page to confirm and remove this product.",
       warning:
         "If you did not try to delete a product, ignore this email or contact support. Your catalog will not change.",
     },
     store_delete: {
-      subject: "Confirm store data deletion — Zensos",
+      subject: "Confirm store data deletion — ZENSOS",
       headline: "Confirm store reset",
       reason:
-        "You requested to <strong>delete all store data</strong> on Zensos (products and related store content). Your seller account will remain, but catalog data will be removed.",
+        "You requested to <strong>delete all store data</strong> on ZENSOS (products and related store content). Your seller account will remain, but catalog data will be removed.",
       action: "Enter the code below in your dashboard to confirm this action.",
       warning:
         "If you did not request a store reset, do not use this code. Your store data will stay as it is.",
@@ -125,7 +125,7 @@ function buildOtpEmailHtml({ otp, greeting, content }) {
   return `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;">
       <div style="margin-bottom:24px;">
-        <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">Zensos</span>
+        <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">ZENSOS</span>
       </div>
       <p style="color:#475569;margin:0 0 16px;font-size:15px;line-height:1.5;">${greeting}</p>
       <h1 style="color:#0f172a;margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.35;">${content.headline}</h1>
@@ -133,12 +133,12 @@ function buildOtpEmailHtml({ otp, greeting, content }) {
       <p style="color:#475569;margin:0 0 20px;font-size:14px;line-height:1.6;">${content.action}</p>
       <p style="color:#64748b;margin:0 0 8px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Your verification code</p>
       <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#0d9488;margin:0 0 20px;padding:16px 12px;background:#f0fdfa;border-radius:12px;text-align:center;font-family:ui-monospace,monospace;">${otp}</div>
-      <p style="color:#64748b;font-size:13px;margin:0 0 16px;line-height:1.5;">This code expires in <strong>10 minutes</strong>. Do not share it with anyone — Zensos will never ask for it by phone or chat.</p>
+      <p style="color:#64748b;font-size:13px;margin:0 0 16px;line-height:1.5;">This code expires in <strong>10 minutes</strong>. Do not share it with anyone — ZENSOS will never ask for it by phone or chat.</p>
       <div style="padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;margin-bottom:20px;">
         <p style="color:#9a3412;font-size:13px;margin:0;line-height:1.5;"><strong>Didn&rsquo;t request this?</strong> ${content.warning}</p>
       </div>
       <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0;" />
-      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">Zensos — Your Store. Your Link. Your Sales.<br />This is an automated message; please do not reply.</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">ZENSOS — Your Store. Your Link. Your Sales.<br />This is an automated message; please do not reply.</p>
     </div>
   `;
 }
@@ -264,7 +264,7 @@ function buildOrderConfirmationEmailHtml({ parentOrder, orders }) {
         </div>
       </div>
 
-      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">Zensos - Your Store. Your Link. Your Sales.<br />This is an automated order confirmation.</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">ZENSOS - Your Store. Your Link. Your Sales.<br />This is an automated order confirmation.</p>
     </div>
   `;
 }
@@ -306,7 +306,7 @@ function buildOrderConfirmationEmailText({ parentOrder, orders }) {
     seller.phone ? `Phone: ${seller.phone}` : "",
     seller.businessAddress ? `Address: ${seller.businessAddress}` : "",
     "",
-    "Zensos",
+    "ZENSOS",
   ].filter((line) => line !== "").join("\n");
 }
 
@@ -390,7 +390,7 @@ function buildShippingNotificationEmailHtml({ order, shipment, seller, parentOrd
 
       <p style="color:#475569;margin:20px 0 0;font-size:14px;line-height:1.6;">Thank you for shopping with ${safeSellerName}!</p>
       <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0;" />
-      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">Zensos — Your Store. Your Link. Your Sales.<br />This is an automated shipping notification.</p>
+      <p style="color:#94a3b8;font-size:11px;margin:0;line-height:1.5;">ZENSOS — Your Store. Your Link. Your Sales.<br />This is an automated shipping notification.</p>
     </div>
   `;
 }
@@ -427,7 +427,7 @@ function buildShippingNotificationEmailText({ order, shipment, seller, parentOrd
     "",
     `Thank you for shopping with ${sellerName}.`,
     "",
-    "— Zensos",
+    "— ZENSOS",
   ].filter((line) => line !== "").join("\n");
 }
 
@@ -446,7 +446,7 @@ function buildOtpEmailText({ otp, plainGreeting, content }) {
     "",
     `Didn't request this? ${stripHtml(content.warning)}`,
     "",
-    "— Zensos",
+    "— ZENSOS",
   ].join("\n");
 }
 
@@ -471,7 +471,7 @@ async function sendOtpEmail(toEmail, otp, options = {}) {
   const plainGreeting = businessName ? `Hi ${businessName},` : "Hello,";
   const greeting = businessName ? `Hi ${escapeHtml(businessName)},` : "Hello,";
   const content = getOtpEmailContent({ purpose, intent, businessName, productTitle });
-  const sender = getSender("Zensos");
+  const sender = getSender("ZENSOS");
 
   if (!isSmtpConfigured()) {
     console.log(`\n==================================================`);
@@ -517,7 +517,7 @@ async function sendOrderConfirmationEmail(toEmail, { parentOrder, orders }) {
   try {
     const transporter = getTransporter();
     const sellerName = orders[0]?.seller?.businessName || "your order";
-    const sender = getSender("Zensos");
+    const sender = getSender("ZENSOS");
 
     await transporter.sendMail({
       from: sender,
@@ -544,7 +544,7 @@ async function sendShippingNotificationEmail(toEmail, { order, shipment, seller,
     const transporter = getTransporter();
     const sellerName = seller?.businessName || order?.seller?.businessName || "your order";
     const displayOrderId = order?.customOrderId || String(order?._id || parentOrder?._id || "").slice(-8).toUpperCase();
-    const sender = getSender("Zensos");
+    const sender = getSender("ZENSOS");
 
     await transporter.sendMail({
       from: sender,
@@ -569,7 +569,7 @@ async function sendContactEmail({ name, email, phone, message }) {
 
   try {
     const transporter = getTransporter();
-    const sender = getSender("Zensos");
+    const sender = getSender("ZENSOS");
 
     await transporter.sendMail({
       from: sender,
@@ -604,20 +604,20 @@ async function sendSubscriptionReminderEmail({ email, businessName, planName, st
   try {
     const transporter = getTransporter();
     const safeBusiness = escapeHtml(businessName);
-    const sender = getSender("Zensos");
+    const sender = getSender("ZENSOS");
 
     const isExpired = status === "EXPIRED";
     const subject = isExpired
-      ? `Your Zensos subscription has expired`
-      : `Your Zensos subscription is expiring soon`;
+      ? `Your ZENSOS subscription has expired`
+      : `Your ZENSOS subscription is expiring soon`;
 
     const headline = isExpired
       ? "Subscription Expired"
       : "Subscription Reminder";
 
     const message = isExpired
-      ? `Your Zensos seller subscription (<b>${escapeHtml(planName)}</b>) expired on <b>${new Date(endDate).toLocaleDateString("en-IN")}</b>. Your store is currently inactive and customers cannot place new orders.`
-      : `Your Zensos seller subscription (<b>${escapeHtml(planName)}</b>) is set to expire on <b>${new Date(endDate).toLocaleDateString("en-IN")}</b>.`;
+      ? `Your ZENSOS seller subscription (<b>${escapeHtml(planName)}</b>) expired on <b>${new Date(endDate).toLocaleDateString("en-IN")}</b>. Your store is currently inactive and customers cannot place new orders.`
+      : `Your ZENSOS seller subscription (<b>${escapeHtml(planName)}</b>) is set to expire on <b>${new Date(endDate).toLocaleDateString("en-IN")}</b>.`;
 
     const actionText = isExpired ? "Subscribe Now" : "Upgrade Subscription";
 
@@ -629,7 +629,7 @@ async function sendSubscriptionReminderEmail({ email, businessName, planName, st
       html: `
         <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:520px;margin:auto;padding:32px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;">
           <div style="margin-bottom:24px;">
-            <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">Zensos</span>
+            <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">ZENSOS</span>
           </div>
           <p style="color:#475569;margin:0 0 16px;font-size:15px;line-height:1.5;">Hi ${safeBusiness},</p>
           <h1 style="color:#0f172a;margin:0 0 12px;font-size:20px;font-weight:700;line-height:1.35;">${headline}</h1>
@@ -658,7 +658,7 @@ async function sendOutOfStockAlert({ email, businessName, productTitle, variantT
     const safeBusiness = escapeHtml(businessName || "Seller");
     const safeProduct = escapeHtml(productTitle || "Product");
     const safeVariant = variantTitle ? escapeHtml(variantTitle) : "";
-    const sender = getSender("Zensos Alert");
+    const sender = getSender("ZENSOS Alert");
     const targetUrl = dashboardUrl || `${process.env.CLIENT_URL || "https://zensos.in"}/login`;
 
     const itemDescription = safeVariant ? `${safeProduct} (${safeVariant})` : safeProduct;
@@ -672,7 +672,7 @@ async function sendOutOfStockAlert({ email, businessName, productTitle, variantT
       html: `
         <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,sans-serif;max-width:540px;margin:auto;padding:32px 24px;border:1px solid #fee2e2;border-radius:16px;background:#ffffff;">
           <div style="margin-bottom:20px;display:flex;align-items:center;gap:12px;">
-            <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">Zensos</span>
+            <span style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-0.5px;">ZENSOS</span>
             <span style="background:#fee2e2;color:#ef4444;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;margin-left:8px;">INVENTORY ALERT</span>
           </div>
           <p style="color:#475569;margin:0 0 14px;font-size:15px;line-height:1.5;">Hi ${safeBusiness},</p>
