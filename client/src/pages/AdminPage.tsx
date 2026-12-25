@@ -1045,6 +1045,11 @@ export function AdminPage() {
         const missingFields = Array.isArray(error.response?.data?.missingFields)
           ? error.response?.data?.missingFields
           : [];
+        const updatedSeller = error.response?.data?.seller as Seller | undefined;
+        if (updatedSeller && selectedSeller?._id === sellerId) {
+          setSelectedSeller(updatedSeller);
+        }
+        await loadSellers();
         setError(
           [message, detail, missingFields.length ? `Missing: ${missingFields.join(", ")}` : ""]
             .filter(Boolean)
@@ -1109,10 +1114,23 @@ export function AdminPage() {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         const message = error.response?.data?.message;
+        const detail = error.response?.data?.detail;
         const missingFields = Array.isArray(error.response?.data?.missingFields)
           ? error.response?.data?.missingFields
           : [];
-        setError(missingFields.length ? `${message} Missing: ${missingFields.join(", ")}.` : message || "Unable to update approval status.");
+        const updatedSeller = error.response?.data?.seller as Seller | undefined;
+        if (updatedSeller && selectedSeller?._id === sellerId) {
+          setSelectedSeller(updatedSeller);
+        }
+        await loadSellers();
+        const combined = [
+          message,
+          detail,
+          missingFields.length ? `Missing: ${missingFields.join(", ")}.` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        setError(combined || "Unable to update approval status.");
       } else {
         setError("Unable to update approval status.");
       }
@@ -3004,14 +3022,27 @@ export function AdminPage() {
                   </span>
                 }
               >
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${linkedAccountStatusBadge(selectedSeller.linkedAccountOnboardingStatus)}`}>
-                    {formatLinkedAccountStatus(selectedSeller.linkedAccountOnboardingStatus)}
-                  </span>
-                  {selectedSeller.razorpayAccountStatus ? (
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      Account: {selectedSeller.razorpayAccountStatus}
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${linkedAccountStatusBadge(selectedSeller.linkedAccountOnboardingStatus)}`}>
+                      {formatLinkedAccountStatus(selectedSeller.linkedAccountOnboardingStatus)}
                     </span>
+                    {selectedSeller.razorpayAccountStatus ? (
+                      <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                        Account: {selectedSeller.razorpayAccountStatus}
+                      </span>
+                    ) : null}
+                  </div>
+                  {selectedSeller.razorpayAccountId ? (
+                    <button
+                      type="button"
+                      disabled={sellerActionLoading === "retry-linked"}
+                      onClick={() => void linkRazorpayAccount(selectedSeller._id, selectedSeller.razorpayAccountId || "")}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <AppIcon name="refresh" className="text-[12px]" />
+                      {sellerActionLoading === "retry-linked" ? "Syncing…" : "Sync from Razorpay"}
+                    </button>
                   ) : null}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">

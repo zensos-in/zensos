@@ -178,62 +178,222 @@ function detectCity(parts, stateIndex, countryIndex, postalIndex) {
   return candidates[candidates.length - 1]?.part || "";
 }
 
+const VALID_RAZORPAY_BUSINESS_TYPES = new Set([
+  "individual",
+  "proprietorship",
+  "partnership",
+  "private_limited",
+  "public_limited",
+  "llp",
+  "trust",
+  "society",
+  "ngo",
+  "educational_institutes",
+  "not_yet_registered",
+  "other",
+]);
+
+const ENTITY_BUSINESS_TYPES = new Set([
+  "partnership",
+  "private_limited",
+  "public_limited",
+  "llp",
+  "trust",
+  "society",
+  "ngo",
+  "educational_institutes",
+]);
+
+const DIRECTOR_BUSINESS_TYPES = new Set([
+  "private_limited",
+  "public_limited",
+  "llp",
+]);
+
+function normalizeBusinessType(value) {
+  const normalized = String(value || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (!normalized) return "individual";
+  if (normalized === "company" || normalized === "pvt_ltd" || normalized === "private") {
+    return "private_limited";
+  }
+  if (normalized === "public" || normalized === "public_ltd") {
+    return "public_limited";
+  }
+  if (normalized === "sole_proprietorship" || normalized === "sole_proprietor") {
+    return "proprietorship";
+  }
+  return VALID_RAZORPAY_BUSINESS_TYPES.has(normalized) ? normalized : "individual";
+}
+
+function splitStreetLines(streetParts, fallback = "") {
+  const cleanParts = (streetParts || [])
+    .map((part) => String(part || "").trim())
+    .filter(Boolean);
+  const fullStreet = cleanParts.join(", ").trim() || String(fallback || "").trim() || "Business Address";
+
+  if (cleanParts.length === 0) {
+    const truncated = fullStreet.slice(0, 100).trim();
+    const rest = fullStreet.slice(100, 200).trim();
+    return {
+      street1: truncated,
+      street2: rest || truncated,
+      fullStreet: fullStreet.slice(0, 255),
+    };
+  }
+
+  let street1 = "";
+  let idx = 0;
+  while (idx < cleanParts.length) {
+    const next = street1 ? `${street1}, ${cleanParts[idx]}` : cleanParts[idx];
+    if (next.length <= 100) {
+      street1 = next;
+      idx += 1;
+    } else {
+      break;
+    }
+  }
+
+  // If the very first segment alone exceeds 100 chars, split at a word boundary
+  if (!street1) {
+    const first = cleanParts[0];
+    let splitAt = first.lastIndexOf(" ", 100);
+    if (splitAt < 40) splitAt = 100;
+    street1 = first.slice(0, splitAt).trim();
+    const remainder = [first.slice(splitAt).trim(), ...cleanParts.slice(1)]
+      .filter(Boolean)
+      .join(", ");
+    return {
+      street1,
+      street2: remainder.slice(0, 100).trim() || street1,
+      fullStreet: fullStreet.slice(0, 255),
+    };
+  }
+
+  const remainingParts = cleanParts.slice(idx);
+  const street2 = remainingParts.length > 0
+    ? remainingParts.join(", ").slice(0, 100).trim()
+    : street1;
+
+  // If streetParts had 2+ lines that both fit inside 100 chars together,
+  // prefer placing line1 in street1 and line2(+landmark) in street2 cleanly.
+  if (remainingParts.length === 0 && cleanParts.length >= 2) {
+    const firstLine = cleanParts[0].slice(0, 100).trim();
+    const restLines = cleanParts.slice(1).join(", ").slice(0, 100).trim();
+    return {
+      street1: firstLine,
+      street2: restLines || firstLine,
+      fullStreet: fullStreet.slice(0, 255),
+    };
+  }
+
+  return {
+    street1,
+    street2,
+    fullStreet: fullStreet.slice(0, 255),
+  };
+}
+
 function parseAddressParts(businessAddress) {
   const address = String(businessAddress || "").trim();
   const parts = address
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  const pinMatch = address.match(/\b(\d{6})\b/);
-  const postalCode = pinMatch?.[1] || "";
-  const hasFormattedAddress =
-    parts.length >= 7 &&
-    /^\d{4,10}$/.test(parts[parts.length - 1] || "") &&
-    isKnownIndiaState(parts[4]) &&
-    Boolean(parts[5]);
-  const stateIndex = parts.findIndex((part) => isKnownIndiaState(part));
-  const countryIndex = parts.findIndex((part) => isIndiaCountry(part));
-  const postalIndex = parts.findIndex((part) => /^\d{4,10}$/.test(part));
 
-  if (hasFormattedAddress) {
-    const [line1, line2 = "", landmark = "", city = "", state = "", country = ""] = parts;
-    const street1 = [line1, line2, landmark].filter(Boolean).join(", ").slice(0, 180) || "Business Address";
+  if (parts.length === 0) {
     return {
-      street1,
-      street2: [line2, landmark].filter(Boolean).join(", ").slice(0, 180) || street1,
-      city,
-      state: normalizeIndiaStateName(state),
-      postal_code: postalCode,
-      country: normalizeCountryCode(country),
+      street1: "",
+      street2: "",
+      fullStreet: "",
+      city: "",
+      state: "",
+      postal_code: "",
+      country: "",
     };
   }
+
+  const pincodePattern = /^\d{4,10}$/;
+
+  // Legacy 7-part format: line1, line2, city, state, country, pincode, landmark
+  const isLegacyPincodeBeforeLandmark =
+    parts.length === 7 &&
+    pincodePattern.test(parts[5] || "") &&
+    !pincodePattern.test(parts[6] || "");
+
+  if (isLegacyPincodeBeforeLandmark) {
+    const street = splitStreetLines([parts[0], parts[1], parts[6]], address);
+    return {
+      ...street,
+      city: parts[2].slice(0, 100),
+      state: normalizeIndiaStateName(parts[3]).slice(0, 100),
+      postal_code: parts[5].replace(/\D/g, ""),
+      country: normalizeCountryCode(parts[4]),
+    };
+  }
+
+  // Current formatAddress() order (empty optional parts omitted):
+  // [line1, line2?, landmark?, city, state, country, pincode]
+  // Anchor from the end so commas inside street lines or omitted line2/landmark
+  // never shift city, state, country, or pincode.
+  if (parts.length >= 4 && pincodePattern.test(parts[parts.length - 1] || "")) {
+    const postal_code = parts[parts.length - 1].replace(/\D/g, "");
+    const country = normalizeCountryCode(parts[parts.length - 2]);
+    const state = normalizeIndiaStateName(parts[parts.length - 3]).slice(0, 100);
+    const city = String(parts[parts.length - 4] || "").slice(0, 100);
+    const streetParts = parts.slice(0, parts.length - 4);
+    const street = splitStreetLines(streetParts, address);
+
+    return {
+      ...street,
+      city,
+      state,
+      postal_code,
+      country,
+    };
+  }
+
+  // Heuristic fallback for free-form addresses
+  const pinMatches = address.match(/\b(\d{6})\b/g);
+  const postalCode = pinMatches ? pinMatches[pinMatches.length - 1] : "";
+  const stateIndex = parts.findIndex((part) => isKnownIndiaState(part));
+  const countryIndex = parts.findIndex((part) => isIndiaCountry(part));
+  const postalIndex = parts.findIndex((part) => pincodePattern.test(part));
 
   if (stateIndex >= 0 || countryIndex >= 0) {
     const state = stateIndex >= 0 ? parts[stateIndex] : "";
     const country = countryIndex >= 0 ? parts[countryIndex] : "";
-    const city = detectCity(parts, stateIndex, countryIndex, postalIndex);
-    const streetParts = parts.filter((part, index) => (
+    const cityIndex = (() => {
+      const candidates = parts
+        .map((part, index) => ({ part, index }))
+        .filter(({ part, index }) => {
+          if (!part || index === stateIndex || index === countryIndex || index === postalIndex) return false;
+          if (pincodePattern.test(part)) return false;
+          if (isKnownIndiaState(part) || isIndiaCountry(part)) return false;
+          return true;
+        });
+      return candidates[candidates.length - 1]?.index ?? -1;
+    })();
+    const city = cityIndex >= 0 ? parts[cityIndex] : "";
+    const streetParts = parts.filter((_part, index) => (
       index !== stateIndex &&
       index !== countryIndex &&
       index !== postalIndex &&
-      part !== city
+      index !== cityIndex
     ));
+    const street = splitStreetLines(streetParts, address);
 
-    const street1 = streetParts.join(", ").slice(0, 180) || address.slice(0, 180) || "Business Address";
     return {
-      street1,
-      street2: street1,
-      city,
-      state: normalizeIndiaStateName(state),
+      ...street,
+      city: city.slice(0, 100),
+      state: normalizeIndiaStateName(state).slice(0, 100),
       postal_code: postalCode,
       country: normalizeCountryCode(country),
     };
   }
 
-  const street1 = address.slice(0, 180) || "Business Address";
+  const street = splitStreetLines([address], address);
   return {
-    street1,
-    street2: street1,
+    ...street,
     city: "",
     state: "",
     postal_code: postalCode,
@@ -251,9 +411,14 @@ function collectAddressIssues(businessAddress) {
 
   if (!String(address.street1 || "").trim()) issues.push("businessAddress");
   if (!String(address.city || "").trim()) issues.push("businessAddressCity");
-  if (!String(address.state || "").trim()) issues.push("businessAddressState");
+  if (!String(address.state || "").trim() || String(address.state).trim().length < 2) {
+    issues.push("businessAddressState");
+  }
   if (!String(address.country || "").trim()) issues.push("businessAddressCountry");
-  if (!String(address.postal_code || "").trim()) issues.push("businessAddressPincode");
+  const postalCode = String(address.postal_code || "").trim();
+  if (!postalCode || (address.country === "IN" && !/^\d{6}$/.test(postalCode))) {
+    issues.push("businessAddressPincode");
+  }
 
   return issues;
 }
@@ -336,77 +501,38 @@ function collectLinkedAccountBlockers(seller) {
 }
 
 function getSellerBankDetails(seller) {
-  const bankAccountName = decrypt(
+  const rawName = decrypt(
     seller.kycDetailsEncrypted?.bankAccountName || seller.bankAccountName || ""
   );
-  const bankAccountNumber = decrypt(
+  const rawNumber = decrypt(
     seller.kycDetailsEncrypted?.bankAccountNumber || seller.bankAccountNumber || ""
   );
+  const bankAccountName = String(rawName || "").trim();
+  const bankAccountNumber = String(rawNumber || "").replace(/\s+/g, "");
   const bankIfsc = String(seller.kycDetailsEncrypted?.bankIfsc || seller.bankIfsc || "")
     .trim()
     .toUpperCase();
   const bankName = String(seller.kycDetailsEncrypted?.bankName || seller.bankName || "").trim();
 
   return {
-    bankAccountName: bankAccountName || seller.panHolderName || seller.businessName,
-    bankAccountNumber,
+    bankAccountName:
+      (bankAccountName && !bankAccountName.includes("*") ? bankAccountName : "") ||
+      String(seller.panHolderName || seller.businessName || "").trim(),
+    bankAccountNumber: bankAccountNumber && !bankAccountNumber.includes("*") ? bankAccountNumber : "",
     bankIfsc,
     bankName,
   };
 }
 
 function buildLinkedAccountPayload(seller) {
-  const businessType = seller.kycDetailsEncrypted?.businessType || "individual";
+  const businessType = normalizeBusinessType(seller.kycDetailsEncrypted?.businessType);
   const { category, subcategory } = mapBusinessCategory(
     seller.kycDetailsEncrypted?.businessCategory || seller.businessCategory
   );
-  const registeredAddress = parseAddressParts(seller.businessAddress);
-
-  const payload = {
-    email: String(seller.businessEmail).trim().toLowerCase(),
-    phone: normalizePhone(seller.phone),
-    type: "route",
-    legal_business_name: String(seller.businessName).trim(),
-    customer_facing_business_name: String(seller.businessName).trim(),
-    business_type: businessType,
-    contact_name: String(seller.panHolderName || seller.businessName).trim(),
-    profile: {
-      category,
-      subcategory,
-      addresses: {
-        registered: registeredAddress,
-      },
-    },
-    legal_info: {},
-  };
-
-  // Seller-entered PAN is always a personal PAN. It belongs in the
-  // stakeholder's kyc.pan field, NOT in legal_info.pan (which Razorpay
-  // treats as the business entity / company PAN and rejects personal
-  // PANs for individual, partnership, and other non-company types).
-
-  if (process.env.RAZORPAY_USE_ACCOUNT_REFERENCE_ID === "true") {
-    payload.reference_id = seller.razorpayReferenceId || `seller_${seller._id}`;
-  }
-
-  const gst = decrypt(seller.kycDetailsEncrypted?.gst || "");
-  if (gst) {
-    payload.legal_info.gst = gst;
-  }
-
-  return payload;
-}
-
-function buildStakeholderPayload(seller) {
-  const pan = getPanCompliance(seller).pan;
   const parsedAddress = parseAddressParts(seller.businessAddress);
-
-  // Stakeholder API expects a single `street` field, not street1/street2
-  const residentialAddress = {
-    street: [parsedAddress.street1, parsedAddress.street2]
-      .filter(Boolean)
-      .join(", ")
-      .slice(0, 180) || "Business Address",
+  const registeredAddress = {
+    street1: parsedAddress.street1,
+    street2: parsedAddress.street2,
     city: parsedAddress.city,
     state: parsedAddress.state,
     postal_code: parsedAddress.postal_code,
@@ -414,13 +540,78 @@ function buildStakeholderPayload(seller) {
   };
 
   const payload = {
-    name: String(seller.panHolderName || seller.businessName).trim(),
+    email: String(seller.businessEmail).trim().toLowerCase(),
+    phone: normalizePhone(seller.phone),
+    type: "route",
+    legal_business_name: String(seller.businessName).trim().slice(0, 200),
+    customer_facing_business_name: String(seller.businessName).trim().slice(0, 255),
+    business_type: businessType,
+    contact_name: String(seller.panHolderName || seller.businessName).trim().slice(0, 200),
+    profile: {
+      category,
+      subcategory,
+      addresses: {
+        registered: registeredAddress,
+      },
+    },
+  };
+
+  if (process.env.RAZORPAY_USE_ACCOUNT_REFERENCE_ID === "true") {
+    payload.reference_id = seller.razorpayReferenceId || `seller_${seller._id}`;
+  }
+
+  const legalInfo = {};
+  const pan = getPanCompliance(seller).pan;
+  // Personal PAN (4th char 'P') belongs in stakeholder.kyc.pan; entity PAN
+  // (e.g. 'C' company, 'F' firm/LLP/partnership) belongs in legal_info.pan.
+  if (pan && isValidPan(pan) && ENTITY_BUSINESS_TYPES.has(businessType) && pan[3] !== "P") {
+    legalInfo.pan = pan;
+  }
+
+  const gst = String(decrypt(seller.kycDetailsEncrypted?.gst || "") || "")
+    .trim()
+    .toUpperCase();
+  if (gst && !gst.includes("*")) {
+    legalInfo.gst = gst;
+  }
+
+  if (Object.keys(legalInfo).length > 0) {
+    payload.legal_info = legalInfo;
+  }
+
+  return payload;
+}
+
+function buildStakeholderPayload(seller) {
+  const businessType = normalizeBusinessType(seller.kycDetailsEncrypted?.businessType);
+  const pan = getPanCompliance(seller).pan;
+  const parsedAddress = parseAddressParts(seller.businessAddress);
+
+  // Stakeholder API expects a single `street` field (min 10, max 255 chars).
+  // Use fullStreet directly to avoid duplicating street1/street2 segments.
+  let street = String(parsedAddress.fullStreet || parsedAddress.street1 || "").trim();
+  if (street.length < 10) {
+    street = [street, parsedAddress.city, parsedAddress.state].filter(Boolean).join(", ").trim();
+  }
+  if (!street) {
+    street = "Business Address";
+  }
+
+  const residentialAddress = {
+    street: street.slice(0, 255),
+    city: parsedAddress.city,
+    state: parsedAddress.state,
+    postal_code: parsedAddress.postal_code,
+    country: parsedAddress.country,
+  };
+
+  const payload = {
+    name: String(seller.panHolderName || seller.businessName).trim().slice(0, 255),
     email: String(seller.businessEmail).trim().toLowerCase(),
     percentage_ownership: 100,
-    relationship: {
-      director: true,
-      executive: true,
-    },
+    relationship: DIRECTOR_BUSINESS_TYPES.has(businessType)
+      ? { director: true, executive: true }
+      : { executive: true },
     phone: {
       primary: normalizePhone(seller.phone),
     },
@@ -429,9 +620,7 @@ function buildStakeholderPayload(seller) {
     },
   };
 
-  // For individual sellers, attach PAN to stakeholder's KYC section
-  // (Razorpay expects individual PAN here, not in the account's legal_info)
-  if (pan) {
+  if (pan && isValidPan(pan)) {
     payload.kyc = { pan };
   }
 
@@ -544,6 +733,60 @@ async function updateRouteProductWithBank(accountId, productId, bankDetails) {
 
 async function fetchAccount(accountId) {
   return razorpayApiRequest("GET", `/v2/accounts/${accountId}`);
+}
+
+async function fetchRouteProduct(accountId, productId) {
+  return razorpayApiRequest("GET", `/v2/accounts/${accountId}/products/${productId}`);
+}
+
+function resolveAccountStatus(account) {
+  const rootStatus = String(account?.status || "").toLowerCase();
+  const rootActivationStatus = String(account?.activation_status || "").toLowerCase();
+  const routeProduct = Array.isArray(account?.products)
+    ? account.products.find((p) => String(p?.product_name || "").toLowerCase() === "route")
+    : null;
+  const productId = routeProduct?.id || "";
+  const productActivationStatus = String(
+    routeProduct?.activation_status || routeProduct?.status || ""
+  ).toLowerCase();
+
+  let mappedStatus = "pending";
+  if (
+    rootStatus === "suspended" ||
+    rootActivationStatus === "suspended" ||
+    productActivationStatus === "suspended"
+  ) {
+    mappedStatus = "suspended";
+  } else if (
+    rootStatus === "activated" ||
+    rootStatus === "active" ||
+    rootActivationStatus === "activated" ||
+    productActivationStatus === "activated"
+  ) {
+    mappedStatus = "active";
+  }
+
+  return {
+    mappedStatus,
+    rawStatus: rootStatus || "unknown",
+    activationStatus: productActivationStatus || rootActivationStatus || "",
+    productId,
+  };
+}
+
+async function fetchStakeholders(accountId) {
+  return razorpayApiRequest("GET", `/v2/accounts/${accountId}/stakeholders`);
+}
+
+function isProductAlreadyRequestedError(error) {
+  return /product.*already\s*(requested|exists|configured|active|activated)/i.test(
+    String(error?.message || "")
+  );
+}
+
+function extractProductIdFromError(errorMessage) {
+  const match = String(errorMessage || "").match(/(acc_prd_[A-Za-z0-9]+)/);
+  return match ? match[1] : null;
 }
 
 /**
@@ -699,12 +942,17 @@ async function provisionVendorLinkedAccount(seller, options = {}) {
 
     let accountId = seller.razorpayAccountId;
     let accountStatus = seller.razorpayAccountStatus;
+    let resolvedActivationStatus = "";
+    let discoveredProductId = "";
 
     if (!accountId) {
       try {
         const account = await createLinkedAccount(seller);
+        const resolved = resolveAccountStatus(account);
         accountId = account.id;
-        accountStatus = account.status;
+        accountStatus = resolved.mappedStatus;
+        resolvedActivationStatus = resolved.activationStatus;
+        discoveredProductId = resolved.productId;
         seller.razorpayAccountId = accountId;
       } catch (createError) {
         if (!isEmailAlreadyExistsError(createError)) throw createError;
@@ -722,8 +970,11 @@ async function provisionVendorLinkedAccount(seller, options = {}) {
         if (embeddedId) {
           try {
             const account = await fetchAccount(embeddedId);
+            const resolved = resolveAccountStatus(account);
             accountId = account.id || embeddedId;
-            accountStatus = account.status;
+            accountStatus = resolved.mappedStatus;
+            resolvedActivationStatus = resolved.activationStatus;
+            discoveredProductId = resolved.productId;
             seller.razorpayAccountId = accountId;
             recovered = true;
             console.log(`[provisionVendorLinkedAccount] Recovered existing account ${accountId} from error message.`);
@@ -736,8 +987,11 @@ async function provisionVendorLinkedAccount(seller, options = {}) {
         if (!recovered && seller.razorpayReferenceId) {
           const account = await fetchAccountByReferenceId(seller.razorpayReferenceId);
           if (account) {
+            const resolved = resolveAccountStatus(account);
             accountId = account.id;
-            accountStatus = account.status;
+            accountStatus = resolved.mappedStatus;
+            resolvedActivationStatus = resolved.activationStatus;
+            discoveredProductId = resolved.productId;
             seller.razorpayAccountId = accountId;
             recovered = true;
             console.log(`[provisionVendorLinkedAccount] Recovered existing account ${accountId} via reference_id.`);
@@ -757,7 +1011,10 @@ async function provisionVendorLinkedAccount(seller, options = {}) {
     } else {
       try {
         const account = await fetchAccount(accountId);
-        accountStatus = account.status;
+        const resolved = resolveAccountStatus(account);
+        accountStatus = resolved.mappedStatus;
+        resolvedActivationStatus = resolved.activationStatus;
+        discoveredProductId = resolved.productId;
       } catch (error) {
         if (!isMissingRazorpayRouteError(error)) {
           throw error;
@@ -770,29 +1027,77 @@ async function provisionVendorLinkedAccount(seller, options = {}) {
         accountId = "";
 
         const account = await createLinkedAccount(seller);
+        const resolved = resolveAccountStatus(account);
         accountId = account.id;
-        accountStatus = account.status;
+        accountStatus = resolved.mappedStatus;
+        resolvedActivationStatus = resolved.activationStatus;
+        discoveredProductId = resolved.productId;
         seller.razorpayAccountId = accountId;
       }
     }
 
+    if (discoveredProductId && !seller.razorpayProductId) {
+      seller.razorpayProductId = discoveredProductId;
+    }
+
     let stakeholderId = seller.razorpayStakeholderId;
+    if (!stakeholderId) {
+      // Check for existing stakeholder first (e.g. recovered or manually linked accounts)
+      try {
+        const existing = await fetchStakeholders(accountId);
+        const existingItem = existing?.items?.[0];
+        if (existingItem?.id) {
+          stakeholderId = existingItem.id;
+          seller.razorpayStakeholderId = stakeholderId;
+        }
+      } catch (_stakeholderFetchErr) {
+        // Proceed to create stakeholder if list fetch is unavailable
+      }
+    }
     if (!stakeholderId) {
       const stakeholder = await createStakeholder(accountId, seller);
       stakeholderId = stakeholder.id;
+      seller.razorpayStakeholderId = stakeholderId;
     }
 
     let productId = seller.razorpayProductId;
-    let activationStatus = "requested";
+    let activationStatus =
+      resolvedActivationStatus ||
+      (mapRazorpayAccountStatus(accountStatus) === "active" ? "activated" : "requested");
+    let productAlreadyActiveWithoutId = false;
 
     if (!productId) {
-      const product = await requestRouteProduct(accountId);
-      productId = product.id;
-      activationStatus = product.activation_status || product.status || "requested";
+      try {
+        const product = await requestRouteProduct(accountId);
+        productId = product.id;
+        seller.razorpayProductId = productId;
+        activationStatus = product.activation_status || product.status || activationStatus;
+      } catch (productError) {
+        if (!isProductAlreadyRequestedError(productError)) {
+          throw productError;
+        }
+        const extractedProductId = extractProductIdFromError(productError.message);
+        if (extractedProductId) {
+          productId = extractedProductId;
+          seller.razorpayProductId = productId;
+        } else {
+          // Razorpay Route v2 root `status` only reports "created"/"suspended" even when
+          // the Route product already exists (and may already be Activated in dashboard).
+          // Do not block store approval when the product is already configured.
+          productAlreadyActiveWithoutId = true;
+          activationStatus =
+            mapRazorpayAccountStatus(accountStatus) === "active" ? "activated" : activationStatus;
+          console.warn(
+            `[provisionVendorLinkedAccount] Route product already exists for ${accountId} without product ID returned: ${productError.message}`
+          );
+        }
+      }
     }
 
-    const productUpdate = await updateRouteProductWithBank(accountId, productId, bankDetails);
-    activationStatus = productUpdate.activation_status || activationStatus;
+    if (productId && !productAlreadyActiveWithoutId) {
+      const productUpdate = await updateRouteProductWithBank(accountId, productId, bankDetails);
+      activationStatus = productUpdate.activation_status || activationStatus;
+    }
 
     const result = {
       accountId,
@@ -843,8 +1148,18 @@ function applyAccountWebhookToSeller(seller, account) {
 module.exports = {
   LINKED_ACCOUNT_ONBOARDING,
   applyAccountWebhookToSeller,
+  buildLinkedAccountPayload,
+  buildStakeholderPayload,
+  collectAddressIssues,
   collectLinkedAccountBlockers,
   deleteLinkedAccount,
+  fetchAccount,
+  fetchRouteProduct,
+  fetchStakeholders,
+  getSellerBankDetails,
+  normalizeBusinessType,
+  parseAddressParts,
   provisionVendorLinkedAccount,
+  resolveAccountStatus,
   syncLinkedAccountOnboardingStatus,
 };

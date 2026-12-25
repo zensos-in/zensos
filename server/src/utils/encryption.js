@@ -184,6 +184,28 @@ function emailHash(email) {
   return crypto.createHmac("sha256", getBlindIndexSecret()).update(`email:${normalized}`).digest("hex");
 }
 
+function canDecrypt(cipherText) {
+  if (cipherText === null || cipherText === undefined || cipherText === "") return true;
+  const str = String(cipherText);
+  if (!isEncrypted(str)) return true;
+
+  try {
+    decryptWithKey(str, KEY);
+    return true;
+  } catch (_error) {
+    try {
+      const fallbackKey = deriveFallbackKey();
+      if (!KEY.equals(fallbackKey)) {
+        decryptWithKey(str, fallbackKey);
+        return true;
+      }
+    } catch (_fallbackError) {
+      return false;
+    }
+    return false;
+  }
+}
+
 /**
  * Helper to decrypt specific fields in an object (useful for lean queries or plain objects).
  * @param {Object} obj
@@ -204,6 +226,7 @@ function decryptObject(obj, fields = []) {
 module.exports = {
   encrypt,
   decrypt,
+  canDecrypt,
   isEncrypted,
   normalizePhone,
   normalizeEmail,

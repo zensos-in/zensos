@@ -385,7 +385,11 @@ export function DashboardPage() {
   const [profilePANHolderName, setProfilePANHolderName] = useState(seller?.panHolderName || "");
   const [profilePANDocumentUrl, setProfilePANDocumentUrl] = useState(seller?.panDocumentUrl || "");
   const [profilePANDocumentDeleteUrl, setProfilePANDocumentDeleteUrl] = useState(seller?.panDocumentDeleteUrl || "");
-  const [profileBusinessType, setProfileBusinessType] = useState(seller?.businessType || "individual");
+  const normalizeBusinessTypeOption = (value?: string) =>
+    value === "company" ? "private_limited" : value || "individual";
+  const [profileBusinessType, setProfileBusinessType] = useState(
+    normalizeBusinessTypeOption(seller?.businessType)
+  );
   const [profileLogo, setProfileLogo] = useState(seller?.businessLogo || "");
   const [profileLogoDeleteUrl, setProfileLogoDeleteUrl] = useState(seller?.businessLogoDeleteUrl || "");
   const [profileFavicon, setProfileFavicon] = useState(seller?.favicon || "");
@@ -546,7 +550,9 @@ export function DashboardPage() {
     if (changed("panHolderName")) setProfilePANHolderName(seller.panHolderName || "");
     if (changed("panDocumentUrl")) setProfilePANDocumentUrl(seller.panDocumentUrl || "");
     if (changed("panDocumentDeleteUrl")) setProfilePANDocumentDeleteUrl(seller.panDocumentDeleteUrl || "");
-    if (changed("businessType")) setProfileBusinessType(seller.businessType || "individual");
+    if (changed("businessType")) {
+      setProfileBusinessType(normalizeBusinessTypeOption(seller.businessType));
+    }
     if (changed("businessLogo")) {
       setProfileLogo(seller.businessLogo || "");
       setStoreLogo(seller.businessLogo || "");
@@ -5016,9 +5022,11 @@ export function DashboardPage() {
                 <label className="block space-y-1">
                   <span className="text-sm font-semibold text-slate-700">Business type</span>
                   <select className="w-full rounded-xl border border-slate-200 px-3 pr-10 py-2.5 text-sm outline-none focus:border-orange-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100" value={profileBusinessType} onChange={e => setProfileBusinessType(e.target.value)}>
-                    <option value="individual">Individual / Proprietorship</option>
+                    <option value="individual">Individual</option>
+                    <option value="proprietorship">Proprietorship</option>
                     <option value="partnership">Partnership</option>
-                    <option value="company">Private / Public Company</option>
+                    <option value="private_limited">Private Limited Company</option>
+                    <option value="public_limited">Public Limited Company</option>
                     <option value="llp">Limited Liability Partnership (LLP)</option>
                   </select>
                 </label>

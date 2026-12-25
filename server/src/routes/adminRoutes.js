@@ -4,7 +4,7 @@ const Seller = require("../models/Seller");
 const RegistrationLead = require("../models/RegistrationLead");
 const Appointment = require("../models/Appointment");
 const { ADMIN_SELLER_OMIT, toAdminSellerView } = require("../utils/adminSellerView");
-const { decryptObject } = require("../utils/encryption");
+const { canDecrypt, decryptObject } = require("../utils/encryption");
 const { sendSubscriptionReminderEmail } = require("../utils/mailer");
 
 const router = express.Router();
@@ -169,7 +169,11 @@ const {
 } = require("../utils/kycCompliance");
 const {
   collectLinkedAccountBlockers,
+  fetchAccount,
+  fetchRouteProduct,
+  fetchStakeholders,
   provisionVendorLinkedAccount,
+  resolveAccountStatus,
   syncLinkedAccountOnboardingStatus,
 } = require("../utils/razorpayLinkedAccount");
 const {
@@ -200,6 +204,25 @@ router.patch("/sellers/:sellerId/approval", adminAuth, async (req, res) => {
     syncLinkedAccountOnboardingStatus(seller);
 
     if (status === "approved") {
+      const rawEncryptedChecks = [
+        ["phone", seller.get("phone", null, { getters: false })],
+        ["businessEmail", seller.get("businessEmail", null, { getters: false })],
+        ["businessAddress", seller.get("businessAddress", null, { getters: false })],
+        ["pan", seller.kycDetailsEncrypted?.pan],
+        ["bankAccountNumber", seller.kycDetailsEncrypted?.bankAccountNumber],
+      ];
+      const undecryptableFields = rawEncryptedChecks
+        .filter(([, rawValue]) => rawValue && !canDecrypt(rawValue))
+        .map(([field]) => field);
+
+      if (undecryptableFields.length > 0) {
+        return res.status(500).json({
+          message:
+            "Unable to decrypt seller KYC/contact fields. Verify that FINANCIAL_ENCRYPTION_KEY / ENCRYPTION_KEY (and JWT_SECRET) match the key used when this seller registered.",
+          detail: `Decryption failed for: ${undecryptableFields.join(", ")}. No changes were saved.`,
+        });
+      }
+
       const approvalBlockers = collectLinkedAccountBlockers(seller);
       if (approvalBlockers.length > 0) {
         seller.approvalStatus = "pending";
@@ -231,11 +254,13 @@ router.patch("/sellers/:sellerId/approval", adminAuth, async (req, res) => {
         seller.approvalStatus = "pending";
         seller.onboardingProgress = "kyc_verified";
         await seller.save();
+        const refreshedOnError = await Seller.findById(seller._id).select(ADMIN_SELLER_OMIT);
         return res.status(502).json({
           message: "Seller KYC is verified, but Razorpay linked account creation failed. Approval was not completed.",
           detail: err.message,
           missingFields: err.missingFields || [],
           linkedAccountOnboardingStatus: seller.linkedAccountOnboardingStatus,
+          seller: toAdminSellerView(refreshedOnError),
         });
       }
 
@@ -629,13 +654,16 @@ router.post("/sellers/:sellerId/linked-account/retry", adminAuth, async (req, re
       seller: toAdminSellerView(refreshed),
     });
   } catch (error) {
+    let refreshedOnError = null;
     if (seller) {
       await seller.save();
+      refreshedOnError = await Seller.findById(seller._id).select(ADMIN_SELLER_OMIT);
     }
     return res.status(error.statusCode === 400 ? 400 : 502).json({
       message: "Razorpay linked account provisioning failed.",
       detail: error.message,
       missingFields: error.missingFields || [],
+      ...(refreshedOnError ? { seller: toAdminSellerView(refreshedOnError) } : {}),
     });
   }
 });
@@ -683,23 +711,93 @@ router.patch("/sellers/:sellerId/razorpay-account", adminAuth, async (req, res) 
     if (!seller) return res.status(404).json({ message: "Seller not found." });
 
     const trimmedId = razorpayAccountId.trim();
+    if (!/^acc_[A-Za-z0-9]+$/.test(trimmedId)) {
+      return res.status(400).json({ message: "Invalid Razorpay linked account ID format (expected acc_...)." });
+    }
+
+    let remoteStatus = "pending";
+    let rawAccountStatus = "";
+    let activationStatus = "";
+    let discoveredStakeholderId = "";
+    let discoveredProductId = "";
+    const isMockMode =
+      !process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID === "rzp_test_mock_id";
+    if (!isMockMode) {
+      try {
+        const account = await fetchAccount(trimmedId);
+        const resolved = resolveAccountStatus(account);
+        remoteStatus = resolved.mappedStatus;
+        rawAccountStatus = resolved.rawStatus;
+        activationStatus = resolved.activationStatus;
+        discoveredProductId = resolved.productId;
+        console.log(
+          `[patch-razorpay-account] Fetched ${trimmedId}: status=${rawAccountStatus}, activation_status=${activationStatus || "n/a"}, product=${discoveredProductId || "n/a"}`
+        );
+      } catch (fetchErr) {
+        if (fetchErr?.statusCode === 404) {
+          return res.status(404).json({
+            message: `Razorpay account ${trimmedId} was not found. Please check the account ID and API mode (test/live).`,
+          });
+        }
+        console.warn(`[patch-razorpay-account] Could not fetch ${trimmedId}:`, fetchErr?.message || fetchErr);
+      }
+
+      const productIdToCheck = discoveredProductId || seller.razorpayProductId;
+      if (productIdToCheck) {
+        try {
+          const product = await fetchRouteProduct(trimmedId, productIdToCheck);
+          const prodActivation = String(product?.activation_status || product?.status || "").toLowerCase();
+          if (prodActivation) activationStatus = prodActivation;
+          if (prodActivation === "activated") remoteStatus = "active";
+          else if (prodActivation === "suspended") remoteStatus = "suspended";
+        } catch (prodErr) {
+          console.warn(`[patch-razorpay-account] Could not fetch product ${productIdToCheck}:`, prodErr?.message || prodErr);
+        }
+      }
+
+      try {
+        const stakeholdersRes = await fetchStakeholders(trimmedId);
+        const firstStakeholder = stakeholdersRes?.items?.[0];
+        if (firstStakeholder?.id) {
+          discoveredStakeholderId = firstStakeholder.id;
+        }
+      } catch (stakeholderErr) {
+        console.warn(`[patch-razorpay-account] Could not fetch stakeholders for ${trimmedId}:`, stakeholderErr?.message || stakeholderErr);
+      }
+    }
+
     seller.razorpayAccountId = trimmedId;
     seller.razorpayReferenceId = seller.razorpayReferenceId || `seller_${seller._id}`;
     seller.razorpayLinkedAccountCreatedAt = seller.razorpayLinkedAccountCreatedAt || new Date();
+    if (discoveredStakeholderId) {
+      seller.razorpayStakeholderId = discoveredStakeholderId;
+    }
+    if (discoveredProductId && !seller.razorpayProductId) {
+      seller.razorpayProductId = discoveredProductId;
+    }
     // Reset the onboarding error so the next retry is clean
     seller.razorpayOnboardingError = "";
-    seller.linkedAccountOnboardingStatus = "linked_account_pending";
-    seller.razorpayAccountStatus = "pending";
+    seller.razorpayAccountStatus = remoteStatus;
+    seller.linkedAccountOnboardingStatus =
+      remoteStatus === "active" ? "linked_account_created" : "linked_account_pending";
 
     recordComplianceEvent(seller, "razorpay_account_manually_linked", req.adminUsername || "admin", {
       razorpayAccountId: trimmedId,
+      razorpayAccountStatus: remoteStatus,
+      rawAccountStatus,
+      activationStatus,
+      razorpayStakeholderId: discoveredStakeholderId,
+      razorpayProductId: seller.razorpayProductId || "",
     });
 
     await seller.save();
 
     const refreshed = await Seller.findById(seller._id).select(ADMIN_SELLER_OMIT);
+    const statusSummary = activationStatus
+      ? `${remoteStatus} (razorpay: ${rawAccountStatus || "n/a"}, route: ${activationStatus})`
+      : `${remoteStatus} (razorpay: ${rawAccountStatus || "unknown"})`;
     return res.json({
-      message: `Razorpay account ${trimmedId} manually linked. Now retry provisioning or approve the store.`,
+      message: `Razorpay account ${trimmedId} linked — status: ${statusSummary}. Click "Approve store" to finish Route onboarding and enable payouts.`,
       seller: toAdminSellerView(refreshed),
     });
   } catch (error) {
