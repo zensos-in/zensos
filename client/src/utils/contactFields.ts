@@ -25,26 +25,76 @@ export const EMPTY_ADDRESS: AddressParts = {
 
 export const DEFAULT_COUNTRY_CODE = "+91";
 
+const PINCODE_SEGMENT_PATTERN = /^\d{4,10}$/;
+
 export function parseAddress(value: string): AddressParts {
   const parts = String(value || "")
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
 
-  const hasNewOrderPincodeAtEnd =
-    parts.length >= 7 &&
-    /^\d{4,10}$/.test(parts[parts.length - 1] || "") &&
-    !/^\d{4,10}$/.test(parts[5] || "");
+  if (parts.length === 0) {
+    return { ...EMPTY_ADDRESS };
+  }
 
-  if (hasNewOrderPincodeAtEnd) {
+  // Legacy 7-part format: line1, line2, city, state, country, pincode, landmark
+  const isLegacyPincodeBeforeLandmark =
+    parts.length === 7 &&
+    PINCODE_SEGMENT_PATTERN.test(parts[5] || "") &&
+    !PINCODE_SEGMENT_PATTERN.test(parts[6] || "");
+
+  if (isLegacyPincodeBeforeLandmark) {
     return {
       line1: parts[0] || "",
       line2: parts[1] || "",
-      landmark: parts[2] || "",
-      city: parts[3] || "",
-      state: parts[4] || "",
-      country: parts[5] || "",
-      pincode: parts[6] || "",
+      city: parts[2] || "",
+      state: parts[3] || "",
+      country: parts[4] || "",
+      pincode: parts[5] || "",
+      landmark: parts[6] || "",
+    };
+  }
+
+  // Current formatAddress() order (empty parts omitted):
+  // [line1, line2?, landmark?, city, state, country, pincode]
+  // Anchor from the end so omitted optional fields or commas inside street lines
+  // do not shift city, state, country, or pincode.
+  if (parts.length >= 4 && PINCODE_SEGMENT_PATTERN.test(parts[parts.length - 1] || "")) {
+    const pincode = parts[parts.length - 1] || "";
+    const country = parts[parts.length - 2] || "";
+    const state = parts[parts.length - 3] || "";
+    const city = parts[parts.length - 4] || "";
+    const streetParts = parts.slice(0, parts.length - 4);
+
+    if (streetParts.length === 0) {
+      return { line1: "", line2: "", landmark: "", city, state, country, pincode };
+    }
+    if (streetParts.length === 1) {
+      return { line1: streetParts[0], line2: "", landmark: "", city, state, country, pincode };
+    }
+    if (streetParts.length === 2) {
+      return { line1: streetParts[0], line2: streetParts[1], landmark: "", city, state, country, pincode };
+    }
+    if (streetParts.length === 3) {
+      return {
+        line1: streetParts[0],
+        line2: streetParts[1],
+        landmark: streetParts[2],
+        city,
+        state,
+        country,
+        pincode,
+      };
+    }
+
+    return {
+      line1: streetParts.slice(0, streetParts.length - 2).join(", "),
+      line2: streetParts[streetParts.length - 2],
+      landmark: streetParts[streetParts.length - 1],
+      city,
+      state,
+      country,
+      pincode,
     };
   }
 

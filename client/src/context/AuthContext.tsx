@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -180,11 +181,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(SELLER_KEY, JSON.stringify(response.data.seller));
   }
 
-  async function refreshProfile() {
+  const refreshProfile = useCallback(async () => {
     const response = await api.get<{ seller: Seller }>("/auth/me");
     setSeller(response.data.seller);
     localStorage.setItem(SELLER_KEY, JSON.stringify(response.data.seller));
-  }
+  }, []);
 
   async function updateProfile(input: UpdateProfileInput) {
     const response = await api.put<{ seller: Seller }>("/auth/me", input);

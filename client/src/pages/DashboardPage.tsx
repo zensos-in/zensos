@@ -28,7 +28,7 @@ import {
   type AddressParts,
   type PhoneParts,
 } from "../utils/contactFields";
-import type { Order, OrderStatus, Product, SocialLink, Banner, PaymentMode, CouponCode } from "../types";
+import type { Order, OrderStatus, Product, Seller, SocialLink, Banner, PaymentMode, CouponCode } from "../types";
 import { compressImage } from "../utils/imageCompressor";
 import { uploadToR2 } from "../utils/r2Uploader";
 import {
@@ -523,54 +523,79 @@ export function DashboardPage() {
     }
   }
 
-  // Sync seller into local form state
+  // Sync seller into local form state without clobbering unsaved edits on background refreshes
+  const lastSyncedSellerRef = useRef<Seller | null>(null);
   useEffect(() => {
-    if (!seller) return;
-    setProfileName(seller.businessName || "");
-    setProfileEmail(seller.businessEmail || "");
-    setProfileUpi(seller.upiId || "");
-    setProfileAddress(parseAddress(seller.businessAddress || ""));
-    setProfileGST(seller.businessGST || "");
-    setProfilePAN(seller.pan || "");
-    setProfilePANHolderName(seller.panHolderName || "");
-    setProfilePANDocumentUrl(seller.panDocumentUrl || "");
-    setProfilePANDocumentDeleteUrl(seller.panDocumentDeleteUrl || "");
-    setProfileBusinessType(seller.businessType || "individual");
-    setProfileLogo(seller.businessLogo || "");
-    setProfileLogoDeleteUrl(seller.businessLogoDeleteUrl || "");
-    setProfileFavicon(seller.favicon || "");
-    setProfileFaviconDeleteUrl(seller.faviconDeleteUrl || "");
-    setProfileCategory(seller.businessCategory || "");
-    setProfileBankAccountName(seller.bankAccountName || "");
-    setProfileBankName(seller.bankName || "");
-    setProfileBankAccountNumber(seller.bankAccountNumber || "");
-    setProfileBankIfsc(seller.bankIfsc || "");
-    setProfileIdProof(seller.idProofUrl || "");
-    setProfileIdProofDeleteUrl(seller.idProofDeleteUrl || "");
-    setProfileAddressProof(seller.addressProofUrl || "");
-    setProfileAddressProofDeleteUrl(seller.addressProofDeleteUrl || "");
-    setStoreLogo(seller.businessLogo || "");
-    setStoreLogoDeleteUrl(seller.businessLogoDeleteUrl || "");
-    setStoreFavicon(seller.favicon || "");
-    setStoreFaviconDeleteUrl(seller.faviconDeleteUrl || "");
-    setStoreWhatsapp(parsePhone(seller.whatsappNumber || ""));
-    setStoreCall(parsePhone(seller.callNumber || ""));
-    setStoreDeliveryMode(seller.deliveryMode || "always_free");
-    setStoreDeliveryCharge(String(seller.defaultDeliveryCharge ?? 0));
-    setStoreFreeDeliveryThreshold(String(seller.freeDeliveryThreshold ?? 0));
-    setStorePaymentMode(seller.paymentMode || "prepaid_only");
-    setBanners(seller.banners || []);
-    setDraggedBannerIndex(null);
-    setDragOverBannerIndex(null);
-    setSocialLinks(seller.socialLinks || []);
-    setCategories(seller.categories || []);
-    setPrivacyPolicy(seller.privacyPolicy || DEFAULT_POLICY_CONTENT.privacyPolicy);
-    setReturnRefundPolicy(seller.returnRefundPolicy || DEFAULT_POLICY_CONTENT.returnRefundPolicy);
-    setTermsAndConditions(seller.termsAndConditions || DEFAULT_POLICY_CONTENT.termsAndConditions);
-    setInstagramReels(seller.instagramReels || []);
-    setDraggedReelIndex(null);
-    setDragOverReelIndex(null);
-    setCouponCodes(seller.couponCodes || []);
+    if (!seller) {
+      lastSyncedSellerRef.current = null;
+      return;
+    }
+
+    const prev = lastSyncedSellerRef.current;
+    const isNewSeller = !prev || prev._id !== seller._id;
+    const changed = <K extends keyof Seller>(key: K) => isNewSeller || prev[key] !== seller[key];
+    const jsonChanged = <K extends keyof Seller>(key: K) =>
+      isNewSeller || JSON.stringify(prev[key] ?? null) !== JSON.stringify(seller[key] ?? null);
+
+    if (changed("businessName")) setProfileName(seller.businessName || "");
+    if (changed("businessEmail")) setProfileEmail(seller.businessEmail || "");
+    if (changed("upiId")) setProfileUpi(seller.upiId || "");
+    if (changed("businessAddress")) setProfileAddress(parseAddress(seller.businessAddress || ""));
+    if (changed("businessGST")) setProfileGST(seller.businessGST || "");
+    if (changed("pan")) setProfilePAN(seller.pan || "");
+    if (changed("panHolderName")) setProfilePANHolderName(seller.panHolderName || "");
+    if (changed("panDocumentUrl")) setProfilePANDocumentUrl(seller.panDocumentUrl || "");
+    if (changed("panDocumentDeleteUrl")) setProfilePANDocumentDeleteUrl(seller.panDocumentDeleteUrl || "");
+    if (changed("businessType")) setProfileBusinessType(seller.businessType || "individual");
+    if (changed("businessLogo")) {
+      setProfileLogo(seller.businessLogo || "");
+      setStoreLogo(seller.businessLogo || "");
+    }
+    if (changed("businessLogoDeleteUrl")) {
+      setProfileLogoDeleteUrl(seller.businessLogoDeleteUrl || "");
+      setStoreLogoDeleteUrl(seller.businessLogoDeleteUrl || "");
+    }
+    if (changed("favicon")) {
+      setProfileFavicon(seller.favicon || "");
+      setStoreFavicon(seller.favicon || "");
+    }
+    if (changed("faviconDeleteUrl")) {
+      setProfileFaviconDeleteUrl(seller.faviconDeleteUrl || "");
+      setStoreFaviconDeleteUrl(seller.faviconDeleteUrl || "");
+    }
+    if (changed("businessCategory")) setProfileCategory(seller.businessCategory || "");
+    if (changed("bankAccountName")) setProfileBankAccountName(seller.bankAccountName || "");
+    if (changed("bankName")) setProfileBankName(seller.bankName || "");
+    if (changed("bankAccountNumber")) setProfileBankAccountNumber(seller.bankAccountNumber || "");
+    if (changed("bankIfsc")) setProfileBankIfsc(seller.bankIfsc || "");
+    if (changed("idProofUrl")) setProfileIdProof(seller.idProofUrl || "");
+    if (changed("idProofDeleteUrl")) setProfileIdProofDeleteUrl(seller.idProofDeleteUrl || "");
+    if (changed("addressProofUrl")) setProfileAddressProof(seller.addressProofUrl || "");
+    if (changed("addressProofDeleteUrl")) setProfileAddressProofDeleteUrl(seller.addressProofDeleteUrl || "");
+    if (changed("whatsappNumber")) setStoreWhatsapp(parsePhone(seller.whatsappNumber || ""));
+    if (changed("callNumber")) setStoreCall(parsePhone(seller.callNumber || ""));
+    if (changed("deliveryMode")) setStoreDeliveryMode(seller.deliveryMode || "always_free");
+    if (changed("defaultDeliveryCharge")) setStoreDeliveryCharge(String(seller.defaultDeliveryCharge ?? 0));
+    if (changed("freeDeliveryThreshold")) setStoreFreeDeliveryThreshold(String(seller.freeDeliveryThreshold ?? 0));
+    if (changed("paymentMode")) setStorePaymentMode(seller.paymentMode || "prepaid_only");
+    if (jsonChanged("banners")) {
+      setBanners(seller.banners || []);
+      setDraggedBannerIndex(null);
+      setDragOverBannerIndex(null);
+    }
+    if (jsonChanged("socialLinks")) setSocialLinks(seller.socialLinks || []);
+    if (jsonChanged("categories")) setCategories(seller.categories || []);
+    if (changed("privacyPolicy")) setPrivacyPolicy(seller.privacyPolicy || DEFAULT_POLICY_CONTENT.privacyPolicy);
+    if (changed("returnRefundPolicy")) setReturnRefundPolicy(seller.returnRefundPolicy || DEFAULT_POLICY_CONTENT.returnRefundPolicy);
+    if (changed("termsAndConditions")) setTermsAndConditions(seller.termsAndConditions || DEFAULT_POLICY_CONTENT.termsAndConditions);
+    if (jsonChanged("instagramReels")) {
+      setInstagramReels(seller.instagramReels || []);
+      setDraggedReelIndex(null);
+      setDragOverReelIndex(null);
+    }
+    if (jsonChanged("couponCodes")) setCouponCodes(seller.couponCodes || []);
+
+    lastSyncedSellerRef.current = seller;
   }, [seller]);
 
   function loadData() {
@@ -3077,233 +3102,279 @@ export function DashboardPage() {
 
                 return (
                   <>
-                    <div className="mt-3 max-h-[460px] overflow-y-auto space-y-3 pr-1">
-                      {paginated.map(prod => (
-                        <div key={prod._id} className={`rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${prod.isActive ? "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/70" : "border-slate-100 bg-slate-100 opacity-60 dark:border-slate-800 dark:bg-slate-950/70"}`}>
-                          {/* Left Side: Image + Name/Category stacked */}
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            {getProductImages(prod).length > 0 ? (
-                              <div className="relative shrink-0">
-                                <div className="flex gap-1.5 overflow-x-auto max-w-[130px] sm:max-w-[170px] snap-x snap-mandatory rounded-xl scrollbar-none py-0.5 touch-pan-x">
-                                  {getProductImages(prod).map((imgUrl, imgIdx) => (
-                                    <img
-                                      key={imgIdx}
-                                      src={imgUrl}
-                                      alt={`${prod.title} ${imgIdx + 1}`}
-                                      className="h-14 w-14 lg:h-16 lg:w-16 rounded-xl object-cover shrink-0 snap-start border border-slate-200 shadow-xs dark:border-slate-700"
-                                    />
-                                  ))}
-                                </div>
-                                {getProductImages(prod).length > 1 && (
-                                  <span className="absolute -bottom-1 -right-1 rounded-full bg-slate-900/80 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs shadow-xs">
-                                    {getProductImages(prod).length} imgs
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <div className="h-14 w-14 lg:h-16 lg:w-16 rounded-xl bg-slate-100 dark:bg-slate-850 flex items-center justify-center shrink-0">
-                                <AppIcon name="products" className="text-slate-400 text-2xl" />
-                              </div>
-                            )}
-                            
-                            <div className="flex-1 min-w-0">
-                              {/* Name (Up) */}
-                              <p className="font-semibold text-slate-800 truncate break-words dark:text-slate-100">
-                                {prod.title}
-                              </p>
-                              
-                              {/* Category (Down) */}
-                              {/* Categories, Badges & Stock Status */}
-                              <div className="mt-1 flex flex-wrap gap-1 items-center">
-                                {prod.isRecommended && (
-                                  <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
-                                    Recommended
-                                  </span>
-                                )}
-                                {prod.trackInventory && !prod.variants.some(v => v.options.length > 0) && (
-                                  prod.isOutOfStock || (prod.stock !== undefined && prod.stock <= 0) ? (
-                                    <span className="inline-block rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400">
-                                      ⚠️ Out of Stock
-                                    </span>
-                                  ) : prod.stock !== undefined && prod.stock <= 3 ? (
-                                    <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
-                                      Low Stock: {prod.stock}
-                                    </span>
-                                  ) : (
-                                    <span className="inline-block rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700 dark:border-teal-900/50 dark:bg-teal-950/40 dark:text-teal-400">
-                                      Stock: {prod.stock ?? 0}
-                                    </span>
-                                  )
-                                )}
-                                {getProductCategories(prod).map((tag) => (
-                                  <span
-                                    key={`${prod._id}-${tag}`}
-                                    className="inline-block rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-400"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                              
-                              {/* Variant selection prices, stock & Active/Inactive visibility */}
-                              {((prod.variants && prod.variants.some(v => v.options.length > 0)) || (prod.variantItems && prod.variantItems.length > 0)) && (
-                                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                  {prod.variants && prod.variants.some(v => v.options.length > 0) ? (
-                                    prod.variants.flatMap(variant =>
-                                      variant.options.map(option => {
-                                        const priceKey = getVariantPriceKey(variant.label, option);
-                                        const fallbackItem = prod.variantItems?.find(
-                                          (item) => item.variantId === `legacy:${priceKey}` || item.variantId === `legacy:${getVariantPriceKey("Variant", option)}` || item.title === option || item.attributes?.[variant.label] === option,
-                                        );
-                                        const variantPrice =
-                                          prod.variantPrices?.[priceKey]
-                                          ?? fallbackItem?.price;
-                                        const variantMrp =
-                                          prod.variantMrps?.[priceKey]
-                                          ?? fallbackItem?.mrp;
-                                        const isInactive = fallbackItem?.isActive === false;
-                                        const isOut = !isInactive && prod.trackInventory && (fallbackItem?.isOutOfStock || (fallbackItem?.stock !== undefined && fallbackItem.stock <= 0));
-                                        const isLow = !isInactive && prod.trackInventory && fallbackItem?.stock !== undefined && fallbackItem.stock > 0 && fallbackItem.stock <= 3;
+                    <div className="mt-3 max-h-[560px] overflow-y-auto space-y-3 pr-1.5">
+                      {paginated.map((prod) => {
+                        const productImages = getProductImages(prod);
+                        const hasVariantOptions = Boolean(prod.variants && prod.variants.some((v) => v.options.length > 0));
+                        const hasVariantList = hasVariantOptions || Boolean(prod.variantItems && prod.variantItems.length > 0);
+                        const categories = getProductCategories(prod);
 
-                                        return (
-                                          <span
-                                            key={option}
-                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition ${
-                                              isInactive
-                                                ? "border-slate-200 bg-slate-100/90 text-slate-400 opacity-75 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-500"
-                                                : isOut
-                                                  ? "border-rose-200 bg-rose-50 text-rose-700 font-medium dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
-                                                  : isLow
-                                                    ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-400"
-                                                    : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                                            }`}
-                                          >
-                                            <span className={isInactive ? "line-through" : "font-medium"}>{option}</span>
-                                            {variantPrice ? (
-                                              <>
-                                                {" · ₹"}
-                                                {variantPrice}
-                                                {variantMrp && variantMrp > variantPrice ? (
-                                                  <span className="text-slate-400 line-through"> ₹{variantMrp}</span>
-                                                ) : null}
-                                              </>
-                                            ) : null}
-                                            {isInactive ? (
-                                              <span className="ml-0.5 inline-flex items-center rounded-full bg-slate-200 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                                                Inactive
-                                              </span>
-                                            ) : (
-                                              <span className="ml-0.5 inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                                Active
-                                              </span>
-                                            )}
-                                            {!isInactive && prod.trackInventory && fallbackItem?.stock !== undefined && (
-                                              <span className={`ml-1 text-[11px] ${isOut ? "text-rose-600 font-bold" : isLow ? "text-amber-700 font-semibold" : "text-teal-600"}`}>
-                                                {isOut ? "• Out of Stock" : `• ${fallbackItem.stock} left`}
-                                              </span>
-                                            )}
+                        return (
+                          <div
+                            key={prod._id}
+                            className={`rounded-2xl border p-3.5 sm:p-4 transition ${
+                              prod.isActive
+                                ? "border-slate-200 bg-slate-50/80 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:border-slate-600"
+                                : "border-slate-100 bg-slate-100/90 opacity-65 dark:border-slate-800 dark:bg-slate-950/70"
+                            }`}
+                          >
+                            {/* Top Row: Thumbnail + Title/Meta + Price & Actions */}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="flex items-start gap-3 flex-1 min-w-0">
+                                {productImages.length > 0 ? (
+                                  <div className="relative h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900">
+                                    <img
+                                      src={productImages[0]}
+                                      alt={prod.title}
+                                      className="h-full w-full object-cover"
+                                    />
+                                    {productImages.length > 1 && (
+                                      <span className="absolute bottom-1 right-1 rounded-full bg-slate-900/80 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white backdrop-blur-xs">
+                                        {productImages.length} imgs
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                                    <AppIcon name="products" className="text-slate-400 text-2xl" />
+                                  </div>
+                                )}
+
+                                <div className="flex-1 min-w-0">
+                                  <p
+                                    className="line-clamp-2 text-sm sm:text-[15px] font-semibold leading-snug text-slate-800 break-words dark:text-slate-100"
+                                    title={prod.title}
+                                  >
+                                    {prod.title}
+                                  </p>
+
+                                  {/* Categories, Badges & Stock Status */}
+                                  {(prod.isRecommended ||
+                                    (prod.trackInventory && !hasVariantOptions) ||
+                                    categories.length > 0) && (
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                      {prod.isRecommended && (
+                                        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
+                                          Recommended
+                                        </span>
+                                      )}
+                                      {prod.trackInventory && !hasVariantOptions && (
+                                        prod.isOutOfStock || (prod.stock !== undefined && prod.stock <= 0) ? (
+                                          <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400">
+                                            Out of Stock
                                           </span>
-                                        );
-                                      })
-                                    )
-                                  ) : (
-                                    prod.variantItems?.map((item, itemIdx) => {
-                                      const isInactive = item.isActive === false;
-                                      const isOut = !isInactive && prod.trackInventory && (item.isOutOfStock || (item.stock !== undefined && item.stock <= 0));
-                                      const isLow = !isInactive && prod.trackInventory && item.stock !== undefined && item.stock > 0 && item.stock <= 3;
+                                        ) : prod.stock !== undefined && prod.stock <= 3 ? (
+                                          <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
+                                            Low Stock: {prod.stock}
+                                          </span>
+                                        ) : (
+                                          <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-teal-700 dark:border-teal-900/50 dark:bg-teal-950/40 dark:text-teal-400">
+                                            Stock: {prod.stock ?? 0}
+                                          </span>
+                                        )
+                                      )}
+                                      {categories.map((tag) => (
+                                        <span
+                                          key={`${prod._id}-${tag}`}
+                                          className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[11px] font-semibold leading-tight text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-400"
+                                        >
+                                          {tag}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Right Side: Price + Actions */}
+                              <div className="flex items-center justify-between gap-3 border-t border-slate-200/70 pt-2.5 sm:shrink-0 sm:justify-end sm:border-t-0 sm:pt-0 dark:border-slate-800">
+                                <div className="flex flex-row items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0 text-left sm:text-right min-w-[56px]">
+                                  <span className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                                    ₹{prod.price}
+                                  </span>
+                                  {prod.mrp > 0 && prod.mrp > prod.price && (
+                                    <span className="text-xs text-slate-400 line-through whitespace-nowrap">
+                                      ₹{prod.mrp}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    onClick={() => handleStartEdit(prod)}
+                                    className="h-8 w-8 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-400"
+                                    title="Edit Product"
+                                  >
+                                    <AppIcon name="edit" className="text-[16px] sm:text-[18px]" />
+                                  </button>
+
+                                  <button
+                                    onClick={() => handleToggleProduct(prod._id)}
+                                    className={`h-8 w-8 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-xl border transition ${
+                                      prod.isActive
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50"
+                                        : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                                    }`}
+                                    title={prod.isActive ? "Deactivate Product" : "Activate Product"}
+                                  >
+                                    <AppIcon name={prod.isActive ? "pause" : "play"} className="text-[16px] sm:text-[18px]" />
+                                  </button>
+
+                                  <button
+                                    onClick={() => handleDeleteProduct(prod)}
+                                    className="h-8 w-8 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
+                                    title="Delete Product"
+                                  >
+                                    <AppIcon name="trash" className="text-[16px] sm:text-[18px]" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Bottom Row: Full-width Variant Pills */}
+                            {hasVariantList && (
+                              <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200/60 pt-2.5 dark:border-slate-800/80">
+                                {hasVariantOptions ? (
+                                  prod.variants.flatMap((variant) =>
+                                    variant.options.map((option) => {
+                                      const priceKey = getVariantPriceKey(variant.label, option);
+                                      const fallbackItem = prod.variantItems?.find(
+                                        (item) =>
+                                          item.variantId === `legacy:${priceKey}` ||
+                                          item.variantId === `legacy:${getVariantPriceKey("Variant", option)}` ||
+                                          item.title === option ||
+                                          item.attributes?.[variant.label] === option,
+                                      );
+                                      const variantPrice =
+                                        prod.variantPrices?.[priceKey] ?? fallbackItem?.price;
+                                      const variantMrp =
+                                        prod.variantMrps?.[priceKey] ?? fallbackItem?.mrp;
+                                      const isInactive = fallbackItem?.isActive === false;
+                                      const isOut =
+                                        !isInactive &&
+                                        prod.trackInventory &&
+                                        (fallbackItem?.isOutOfStock ||
+                                          (fallbackItem?.stock !== undefined && fallbackItem.stock <= 0));
+                                      const isLow =
+                                        !isInactive &&
+                                        prod.trackInventory &&
+                                        fallbackItem?.stock !== undefined &&
+                                        fallbackItem.stock > 0 &&
+                                        fallbackItem.stock <= 3;
 
                                       return (
                                         <span
-                                          key={item.variantId || itemIdx}
-                                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition ${
+                                          key={`${variant.label}-${option}`}
+                                          className={`inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border px-2.5 py-1 text-xs leading-none transition ${
                                             isInactive
                                               ? "border-slate-200 bg-slate-100/90 text-slate-400 opacity-75 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-500"
                                               : isOut
                                                 ? "border-rose-200 bg-rose-50 text-rose-700 font-medium dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
                                                 : isLow
                                                   ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-400"
-                                                  : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                                                  : "border-slate-200 bg-white text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                           }`}
                                         >
-                                          <span className={isInactive ? "line-through" : "font-medium"}>{item.title}</span>
-                                          {item.price ? (
+                                          <span className={`whitespace-nowrap ${isInactive ? "line-through" : "font-semibold"}`}>
+                                            {option}
+                                          </span>
+                                          {variantPrice !== undefined && variantPrice > 0 && (
                                             <>
-                                              {" · ₹"}
-                                              {item.price}
-                                              {item.mrp && item.mrp > item.price ? (
-                                                <span className="text-slate-400 line-through"> ₹{item.mrp}</span>
+                                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">•</span>
+                                              <span className="whitespace-nowrap font-bold text-slate-900 dark:text-slate-100">
+                                                ₹{variantPrice}
+                                              </span>
+                                              {variantMrp && variantMrp > variantPrice ? (
+                                                <span className="whitespace-nowrap text-[11px] text-slate-400 line-through">
+                                                  ₹{variantMrp}
+                                                </span>
                                               ) : null}
                                             </>
-                                          ) : null}
+                                          )}
                                           {isInactive ? (
-                                            <span className="ml-0.5 inline-flex items-center rounded-full bg-slate-200 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                            <span className="whitespace-nowrap inline-flex items-center rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                                               Inactive
                                             </span>
                                           ) : (
-                                            <span className="ml-0.5 inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                            <span className="whitespace-nowrap inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
                                               Active
                                             </span>
                                           )}
-                                          {!isInactive && prod.trackInventory && item.stock !== undefined && (
-                                            <span className={`ml-1 text-[11px] ${isOut ? "text-rose-600 font-bold" : isLow ? "text-amber-700 font-semibold" : "text-teal-600"}`}>
-                                              {isOut ? "• Out of Stock" : `• ${item.stock} left`}
+                                          {!isInactive && prod.trackInventory && fallbackItem?.stock !== undefined && (
+                                            <span className={`whitespace-nowrap text-[11px] ${isOut ? "text-rose-600 font-bold" : isLow ? "text-amber-700 font-semibold" : "text-teal-600"}`}>
+                                              {isOut ? "• Out of Stock" : `• ${fallbackItem.stock} left`}
                                             </span>
                                           )}
                                         </span>
                                       );
                                     })
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
+                                  )
+                                ) : (
+                                  prod.variantItems?.map((item, itemIdx) => {
+                                    const isInactive = item.isActive === false;
+                                    const isOut =
+                                      !isInactive &&
+                                      prod.trackInventory &&
+                                      (item.isOutOfStock || (item.stock !== undefined && item.stock <= 0));
+                                    const isLow =
+                                      !isInactive &&
+                                      prod.trackInventory &&
+                                      item.stock !== undefined &&
+                                      item.stock > 0 &&
+                                      item.stock <= 3;
 
-                          {/* Right Side: Price + Actions */}
-                          <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0">
-                            {/* Price (Next) */}
-                            <div className="flex flex-col items-start sm:items-end text-left sm:text-right shrink-0 min-w-[60px]">
-                              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">₹{prod.price}</span>
-                              {prod.mrp > 0 && prod.mrp > prod.price && (
-                                <span className="text-xs text-slate-400 line-through">₹{prod.mrp}</span>
-                              )}
-                            </div>
-
-                            {/* Action buttons (Edit, Active/Deactive, Delete) */}
-                            <div className="flex items-center gap-2 shrink-0">
-                              {/* Edit button */}
-                              <button
-                                onClick={() => handleStartEdit(prod)}
-                                className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-400"
-                                title="Edit Product"
-                              >
-                                <AppIcon name="edit" className="text-[18px]" />
-                              </button>
-                              
-                              {/* Active / Deactivate Toggle */}
-                              <button 
-                                onClick={() => handleToggleProduct(prod._id)}
-                                className={`h-9 w-9 inline-flex items-center justify-center rounded-xl border transition ${
-                                  prod.isActive 
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50" 
-                                    : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                                }`}
-                                title={prod.isActive ? "Deactivate Product" : "Activate Product"}
-                              >
-                                <AppIcon name={prod.isActive ? "pause" : "play"} className="text-[18px]" />
-                              </button>
-                              
-                              {/* Delete button */}
-                              <button 
-                                onClick={() => handleDeleteProduct(prod)}
-                                className="h-9 w-9 inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400"
-                                title="Delete Product"
-                              >
-                                <AppIcon name="trash" className="text-[18px]" />
-                              </button>
-                            </div>
+                                    return (
+                                      <span
+                                        key={item.variantId || itemIdx}
+                                        className={`inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border px-2.5 py-1 text-xs leading-none transition ${
+                                          isInactive
+                                            ? "border-slate-200 bg-slate-100/90 text-slate-400 opacity-75 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-500"
+                                            : isOut
+                                              ? "border-rose-200 bg-rose-50 text-rose-700 font-medium dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
+                                              : isLow
+                                                ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-400"
+                                                : "border-slate-200 bg-white text-slate-700 shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                        }`}
+                                      >
+                                        <span className={`whitespace-nowrap ${isInactive ? "line-through" : "font-semibold"}`}>
+                                          {item.title}
+                                        </span>
+                                        {item.price > 0 && (
+                                          <>
+                                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">•</span>
+                                            <span className="whitespace-nowrap font-bold text-slate-900 dark:text-slate-100">
+                                              ₹{item.price}
+                                            </span>
+                                            {item.mrp && item.mrp > item.price ? (
+                                              <span className="whitespace-nowrap text-[11px] text-slate-400 line-through">
+                                                ₹{item.mrp}
+                                              </span>
+                                            ) : null}
+                                          </>
+                                        )}
+                                        {isInactive ? (
+                                          <span className="whitespace-nowrap inline-flex items-center rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                            Inactive
+                                          </span>
+                                        ) : (
+                                          <span className="whitespace-nowrap inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                            Active
+                                          </span>
+                                        )}
+                                        {!isInactive && prod.trackInventory && item.stock !== undefined && (
+                                          <span className={`whitespace-nowrap text-[11px] ${isOut ? "text-rose-600 font-bold" : isLow ? "text-amber-700 font-semibold" : "text-teal-600"}`}>
+                                            {isOut ? "• Out of Stock" : `• ${item.stock} left`}
+                                          </span>
+                                        )}
+                                      </span>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
 
                       {total === 0 && (
                         <p className="py-4 text-center text-sm text-slate-400">No products match your search / filter.</p>
@@ -5068,6 +5139,16 @@ export function DashboardPage() {
               </div>
             </article>
 
+            {!isProfileFormValid && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/30 dark:text-rose-300">
+                Complete required fields before saving profile:{" "}
+                {profilePANError ||
+                  profilePANHolderNameError ||
+                  (!profileEmail.trim()
+                    ? "Business email is required."
+                    : "Enter a valid business email address.")}
+              </p>
+            )}
             <button type="submit" disabled={isSavingProfile || !isProfileFormValid}
               className="w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#ff751f] px-4 py-3 text-base font-semibold text-white transition hover:bg-[#ff8c3a] disabled:bg-slate-300 shadow-sm">
               {isSavingProfile ? (

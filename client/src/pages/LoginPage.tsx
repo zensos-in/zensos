@@ -30,13 +30,32 @@ type RegisterSection = "contact" | "business" | "bank" | "address" | "kyc" | "po
 
 const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
-// ── Plan metadata (prices must match server PLAN_PRICES) ──────────────────────
-const PLAN_META: Record<string, { price: string; amountPaise: number; color: string; subtitle: string; features: string[] }> = {
+// ── Plan metadata (prices must match server PLAN_PRICES & LandingPage pricing) ──
+const DELIVERY_PARTNER_ADDON = {
+  title: "Delivery Partner Integration",
+  subtitle: "(4 options of delivery partner integration + an option of Self/Manual Delivery)",
+};
+
+const PLAN_META: Record<
+  string,
+  {
+    displayName: string;
+    price: string;
+    amountPaise: number;
+    color: string;
+    subtitle: string;
+    features: string[];
+    extraFeatures?: string[];
+    addOnFeature?: { title: string; subtitle: string };
+    popular?: boolean;
+  }
+> = {
   TRIAL: {
-    price: "Free",
+    displayName: "15 Days Free Trial",
+    price: "₹0",
     amountPaise: 0,
-    color: "#10b981",
-    subtitle: "15-day free trial",
+    color: "#6366f1",
+    subtitle: "Try all Starter plan features for free.",
     features: [
       "List up to 10 products",
       "Up to 2 store banners",
@@ -54,7 +73,8 @@ const PLAN_META: Record<string, { price: string; amountPaise: number; color: str
     ],
   },
   STARTER: {
-    price: "₹999/mo",
+    displayName: "Starter",
+    price: "₹999",
     amountPaise: 99900,
     color: "#6366f1",
     subtitle: "For sellers just getting started",
@@ -72,14 +92,16 @@ const PLAN_META: Record<string, { price: string; amountPaise: number; color: str
       "Real-time Store Analytics",
       "Trust Badge",
       "Email Support",
-      "Delivery Partner Integration",
     ],
+    addOnFeature: DELIVERY_PARTNER_ADDON,
   },
   GROWTH: {
-    price: "₹1,499/mo",
+    displayName: "Growth",
+    price: "₹1,499",
     amountPaise: 149900,
     color: "#ff751f",
     subtitle: "For sellers ready to scale",
+    popular: true,
     features: [
       "List up to 20 products",
       "Up to 3 store banners",
@@ -94,11 +116,12 @@ const PLAN_META: Record<string, { price: string; amountPaise: number; color: str
       "Real-time Store Analytics",
       "Trust Badge",
       "Email and Call Support",
-      "Delivery Partner Integration",
     ],
+    addOnFeature: DELIVERY_PARTNER_ADDON,
   },
   BUSINESS: {
-    price: "₹2,499/mo",
+    displayName: "Business",
+    price: "₹2,499",
     amountPaise: 249900,
     color: "#10b981",
     subtitle: "For established sellers",
@@ -116,10 +139,12 @@ const PLAN_META: Record<string, { price: string; amountPaise: number; color: str
       "Real-time Store Analytics",
       "Trust Badge",
       "Priority Support on Call",
+    ],
+    extraFeatures: [
       "Instagram Reels Integration",
       "Coupon Code Integration",
-      "Delivery Partner Integration",
     ],
+    addOnFeature: DELIVERY_PARTNER_ADDON,
   },
 };
 
@@ -130,9 +155,9 @@ function getPlanPricing(planName: string, cycle: "MONTHLY" | "QUARTERLY" = "MONT
       originalAmount: 0,
       gstAmount: 0,
       totalAmount: 0,
-      displayPrice: "Free",
+      displayPrice: "₹0",
       displayOriginal: "",
-      displayCycle: "",
+      displayCycle: "/ 15 Days",
       perMonthPrice: "Free",
       totalWithGstText: "Free",
       cycleLabel: "15-Day Free Trial",
@@ -1245,7 +1270,7 @@ export function LoginPage() {
                         </button>
                       </div>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
                       {["TRIAL", "STARTER", "GROWTH", "BUSINESS"].map((planName) => {
                         const meta = PLAN_META[planName];
                         const isSelected = selectedPlan === planName;
@@ -1255,7 +1280,7 @@ export function LoginPage() {
                         return (
                           <label
                             key={planName}
-                            className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 transition-all ${
+                            className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-4 pt-5 transition-all ${
                               isSelected
                                 ? "border-orange-500 bg-orange-50/80 shadow-md ring-2 ring-orange-200"
                                 : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
@@ -1269,34 +1294,50 @@ export function LoginPage() {
                               onChange={() => setSelectedPlan(planName)}
                               className="sr-only"
                             />
+                            {isComplimentaryEligible ? (
+                              <span
+                                className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[9px] font-black text-white shadow-sm whitespace-nowrap"
+                                style={{ background: "linear-gradient(135deg,#ff751f,#ff4500)" }}
+                              >
+                                🎁 COMPLIMENTARY OFFER UNLOCKED
+                              </span>
+                            ) : meta.popular ? (
+                              <span
+                                className="absolute -top-2.5 left-4 rounded-full px-2.5 py-0.5 text-[9px] font-black text-white shadow-sm whitespace-nowrap"
+                                style={{ background: "linear-gradient(135deg,#ff751f,#ff4500)" }}
+                              >
+                                ✦ RECOMMENDED
+                              </span>
+                            ) : null}
                             {/* Header row */}
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex flex-col">
-                                <span className="text-sm font-bold text-slate-900">
-                                  {planName === "TRIAL" ? "15-Day Trial" : planName}
+                                <span className={`text-sm font-black tracking-tight ${planName === "TRIAL" ? "text-slate-900" : "uppercase tracking-wider text-slate-900"}`}>
+                                  {meta.displayName}
                                 </span>
                                 <span className="text-[11px] text-slate-500 mt-0.5">{meta.subtitle}</span>
                               </div>
-                              <div className="flex flex-col items-end shrink-0">
+                              <div className="flex flex-col items-end shrink-0 pr-5">
                                 <div className="flex items-baseline gap-1.5">
                                   <span
                                     className="text-base font-black"
                                     style={{ color: meta.color }}
                                   >
                                     {pricing.displayPrice}
-                                    {pricing.displayCycle && (
-                                      <span className="text-[11px] font-semibold text-slate-500">{pricing.displayCycle}</span>
-                                    )}
                                   </span>
-                                  {pricing.isPaid && (
+                                  {pricing.isPaid ? (
                                     <span className="text-xs font-semibold line-through text-slate-400">
                                       {pricing.displayOriginal}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] font-semibold text-slate-400">
+                                      {pricing.displayCycle}
                                     </span>
                                   )}
                                 </div>
                                 {pricing.isPaid ? (
-                                  <span className="text-[10px] font-medium text-slate-500">
-                                    + 18% GST ({pricing.totalWithGstText})
+                                  <span className="text-[10px] font-medium text-slate-500 text-right">
+                                    + 18% GST {billingCycle === "QUARTERLY" ? "/3 Months" : "/Monthly"} ({pricing.totalWithGstText})
                                   </span>
                                 ) : (
                                   <span className="text-[10px] font-semibold text-emerald-600">
@@ -1305,6 +1346,16 @@ export function LoginPage() {
                                 )}
                               </div>
                             </div>
+
+                            {/* Handling charge note (matches LandingPage) */}
+                            {pricing.isPaid && (
+                              <p
+                                className="mt-2 w-fit rounded-lg px-2.5 py-1 text-[10px] font-semibold"
+                                style={{ background: "rgba(255,117,31,0.08)", color: "#ff751f" }}
+                              >
+                                3% platform payment handling charges
+                              </p>
+                            )}
 
                             {/* Quarterly per-month breakdown */}
                             {billingCycle === "QUARTERLY" && pricing.isPaid && (
@@ -1317,10 +1368,10 @@ export function LoginPage() {
                             {/* Complimentary Offer Callout */}
                             {isComplimentaryEligible && (
                               <div className="mt-2.5 rounded-xl p-2.5 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-orange-500/5 border border-orange-300 text-[11px] shadow-xs">
-                                <span className="font-bold text-orange-700">🎁 Includes Complimentary Offer:</span>{" "}
+                                <span className="font-bold text-orange-700">🎉 Includes Complimentary Offer:</span>{" "}
                                 <div className="mt-0.5 text-slate-600 font-medium text-[11px] leading-tight space-y-0.5">
                                   <div>• 2 Co-branding Reels on ZENSOS Instagram</div>
-                                  <div>• ₹500 Meta Ad Campaign Boost</div>
+                                  <div>• ₹500 worth Meta Ad Campaign Boost</div>
                                 </div>
                               </div>
                             )}
@@ -1339,6 +1390,50 @@ export function LoginPage() {
                                 </li>
                               ))}
                             </ul>
+
+                            {/* Extra features (Business plan) */}
+                            {meta.extraFeatures && meta.extraFeatures.length > 0 && (
+                              <ul className="mt-2 space-y-1 border-t border-slate-200/70 pt-2">
+                                {meta.extraFeatures.map((f) => (
+                                  <li key={f} className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-800">
+                                    <span
+                                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white"
+                                      style={{ background: meta.color }}
+                                    >
+                                      ✓
+                                    </span>
+                                    {f}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {/* Add On Feature (matches LandingPage) */}
+                            {meta.addOnFeature && (
+                              <div
+                                className="mt-2.5 rounded-xl border p-2.5"
+                                style={{
+                                  background: "rgba(255,117,31,0.05)",
+                                  borderColor: "rgba(255,117,31,0.2)",
+                                }}
+                              >
+                                <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className="shrink-0 rounded-full px-2 py-0.5 text-[8px] font-black uppercase text-white shadow-sm"
+                                    style={{ background: "linear-gradient(135deg,#ff751f,#ff4500)" }}
+                                  >
+                                    Add On Feature
+                                  </span>
+                                  <span className="text-[11px] font-bold leading-snug text-slate-900">
+                                    {meta.addOnFeature.title}
+                                  </span>
+                                </div>
+                                <p className="text-[10px] leading-relaxed text-slate-600">
+                                  {meta.addOnFeature.subtitle}
+                                </p>
+                              </div>
+                            )}
+
                             {/* Selected check */}
                             {isSelected && (
                               <div className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-white">

@@ -1051,6 +1051,10 @@ export function PublicStorePage() {
       if (shippingError) { setError(shippingError); return; }
     }
     for (const { product, item } of cartEntries) {
+      const matchedVariant = item.variantId
+        ? findMatchingVariant(product, item.variants, item.variantId)
+        : null;
+      if (matchedVariant) continue;
       for (const variant of getNormalizedVariantGroups(product)) {
         if (!variant.options?.length) continue;
         if (!item?.variants?.[variant.label]) {
@@ -1391,7 +1395,7 @@ rzp.open(); } catch (err: any) {
 
   return (
     <>
-    <main className="mx-auto min-h-screen w-full max-w-7xl px-3 pb-24 pt-5 sm:px-5 sm:pb-28 sm:pt-8">
+    <main className="mx-auto w-full max-w-7xl px-3 pb-2 pt-5 sm:px-5 sm:pb-4 sm:pt-8">
 
       {/* -- LEFT: Store + Products --------------------------- */}
       <section className="space-y-6">
@@ -2202,6 +2206,48 @@ rzp.open(); } catch (err: any) {
         </div>
       );
     })()}
+    {/* ════════════════════ TRUST BADGES AUTO-SCROLLING SECTION ════════════════════ */}
+    {Array.isArray(seller.trustBadges) && seller.trustBadges.some(b => Boolean(b && (typeof b === "string" ? String(b).trim() : (b as any).imageUrl?.trim()))) && (() => {
+      const validBadges: { imageUrl: string; title: string }[] = (seller.trustBadges || [])
+        .filter(b => Boolean(b && (typeof b === "string" ? String(b).trim() : (b as any).imageUrl?.trim())))
+        .map(b => (typeof b === "string" ? { imageUrl: String(b).trim(), title: "" } : { imageUrl: String((b as any).imageUrl || "").trim(), title: String((b as any).title || "").trim() }))
+        .slice(0, 10);
+
+      if (validBadges.length === 0) return null;
+
+      // Duplicate items to guarantee seamless infinite marquee loop across all screen sizes
+      const repeatCount = Math.max(2, Math.ceil(8 / validBadges.length));
+      const evenRepeat = repeatCount % 2 === 0 ? repeatCount : repeatCount + 1;
+      const marqueeList = Array.from({ length: evenRepeat }, () => validBadges).flat();
+
+      return (
+        <section className="mx-auto mb-6 mt-2 max-w-7xl px-3.5 sm:px-6">
+          <div className="relative overflow-hidden py-2 sm:py-3">
+            <div className="animate-trust-marquee items-center gap-8 sm:gap-14 px-4 select-none">
+              {marqueeList.map((badge, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-center shrink-0 px-2 group cursor-default transition-transform duration-200 hover:scale-105"
+                >
+                  <div className="flex h-10 sm:h-12 md:h-14 w-auto max-w-[150px] sm:max-w-[190px] md:max-w-[240px] items-center justify-center">
+                    <img
+                      src={normalizeImageUrl(badge.imageUrl)}
+                      alt={badge.title || "Trust Badge"}
+                      className="h-full w-auto max-w-full object-contain filter drop-shadow-xs"
+                      loading="lazy"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = "none";
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    })()}
+
     {/* ════════════════════ INSTAGRAM REELS SECTION ════════════════════ */}
     {(seller.currentPlan === "BUSINESS" || (seller as any).plan === "BUSINESS") && Array.isArray(seller.instagramReels) && seller.instagramReels.some(r => String(r || "").trim()) && (() => {
       const activeReels = seller.instagramReels.filter(r => String(r || "").trim()).slice(0, 5);
@@ -2260,48 +2306,6 @@ rzp.open(); } catch (err: any) {
                   </div>
                 );
               })}
-            </div>
-          </div>
-        </section>
-      );
-    })()}
-
-    {/* ════════════════════ TRUST BADGES AUTO-SCROLLING SECTION ════════════════════ */}
-    {Array.isArray(seller.trustBadges) && seller.trustBadges.some(b => Boolean(b && (typeof b === "string" ? String(b).trim() : (b as any).imageUrl?.trim()))) && (() => {
-      const validBadges: { imageUrl: string; title: string }[] = (seller.trustBadges || [])
-        .filter(b => Boolean(b && (typeof b === "string" ? String(b).trim() : (b as any).imageUrl?.trim())))
-        .map(b => (typeof b === "string" ? { imageUrl: String(b).trim(), title: "" } : { imageUrl: String((b as any).imageUrl || "").trim(), title: String((b as any).title || "").trim() }))
-        .slice(0, 10);
-
-      if (validBadges.length === 0) return null;
-
-      // Duplicate items to guarantee seamless infinite marquee loop across all screen sizes
-      const repeatCount = Math.max(2, Math.ceil(8 / validBadges.length));
-      const evenRepeat = repeatCount % 2 === 0 ? repeatCount : repeatCount + 1;
-      const marqueeList = Array.from({ length: evenRepeat }, () => validBadges).flat();
-
-      return (
-        <section className="mx-auto my-6 max-w-7xl px-3.5 sm:px-6">
-          <div className="relative overflow-hidden py-3 sm:py-4">
-            <div className="animate-trust-marquee items-center gap-8 sm:gap-14 px-4 select-none">
-              {marqueeList.map((badge, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-center shrink-0 px-2 group cursor-default transition-transform duration-200 hover:scale-105"
-                >
-                  <div className="flex h-10 sm:h-12 md:h-14 w-auto max-w-[150px] sm:max-w-[190px] md:max-w-[240px] items-center justify-center">
-                    <img
-                      src={normalizeImageUrl(badge.imageUrl)}
-                      alt={badge.title || "Trust Badge"}
-                      className="h-full w-auto max-w-full object-contain filter drop-shadow-xs"
-                      loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = "none";
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </section>
