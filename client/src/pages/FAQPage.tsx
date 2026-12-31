@@ -373,10 +373,11 @@ export function FAQPage() {
                   style={{ maxWidth: "9rem" }}
                 />
               </div>
+              <p className="mb-2 text-sm font-semibold leading-relaxed text-white lg:pr-[115px]">
+                Your Store. Your Sales. Your Profit.
+              </p>
               <p className="mb-5 text-sm leading-relaxed text-slate-400 lg:pr-[115px]">
-                <span className="block lg:inline lg:whitespace-nowrap">Super-easy, plug-n-play</span>{" "}
-                <span className="block lg:inline lg:whitespace-nowrap">e-commerce platform</span>{" "}
-                <span className="block lg:inline lg:whitespace-nowrap">with 0% commission</span>
+                Get your own online store up and running, with 0% commission on your sales
               </p>
             </div>
 

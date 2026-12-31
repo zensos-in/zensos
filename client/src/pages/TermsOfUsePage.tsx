@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
-const LAST_UPDATED = "2 July 2025";
 const CONTACT_EMAIL = "naik@shankaraonline.com";
 const PLATFORM_NAME = "ZENSOS";
 const PLATFORM_URL = "https://zensos.in";
@@ -57,7 +56,6 @@ export function TermsOfUsePage() {
           <p className="mt-4 text-lg text-violet-100">
             Please read these terms carefully before using the ZENSOS marketplace platform.
           </p>
-          <p className="mt-3 text-sm text-violet-200">Last updated: {LAST_UPDATED}</p>
         </div>
       </div>
 
