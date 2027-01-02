@@ -212,7 +212,7 @@ export function LandingPage() {
           <div className="absolute inset-0 opacity-5" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.1) 1px,transparent 1px)", backgroundSize: "60px 60px" }} />
         </div>
 
-        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-24">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-[15px] pt-6 pb-16 sm:px-8 sm:py-16 lg:grid-cols-12 lg:py-24">
           {/* Left: Text */}
           <div className="lg:col-span-6 text-center lg:text-left">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-widest"
@@ -221,17 +221,17 @@ export function LandingPage() {
               Your Next-Level Online Store
             </div>
 
-            <h1 className="mb-6 text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
-              Get Your<br />
+            <h1 className="mb-6 text-[54px] font-black leading-[1.06] tracking-tight text-white sm:text-6xl lg:text-7xl">
+              Your Store.<br />
               <span className="bg-clip-text text-transparent" style={{ backgroundImage: "linear-gradient(90deg,#ff751f,#ffb347)" }}>
-                Online Store
+                Your Sales.
               </span>
               <br />
-              <span className="text-slate-300">up &amp; running in<br className="lg:hidden" /> under 10 minutes!</span>
+              <span className="text-slate-300">Your Profit.</span>
             </h1>
 
             <p className="mb-8 text-lg leading-relaxed text-slate-400 sm:text-xl lg:max-w-xl">
-              Super-easy, plug-n-play e-commerce platform <span className="lg:block">with <strong className="text-orange-400">0% commission</strong> on Sales.</span>
+              Get your own online store up &amp; running <span className="block">with <strong className="text-orange-400">0% Commission</strong> on sales.</span>
             </p>
 
             <div className="flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
@@ -241,7 +241,7 @@ export function LandingPage() {
                 Start for Free
                 <svg className="transition-transform group-hover:translate-x-1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </button>
-                            <button
+              <button
                 onClick={() => scrollTo("pricing")}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl border px-8 py-4 text-base font-semibold text-white transition-all hover:bg-white/10 sm:w-auto cursor-pointer"
                 style={{ borderColor: "rgba(255,255,255,0.25)" }}
@@ -276,7 +276,7 @@ export function LandingPage() {
 
             {/* Trust badges */}
             <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-start">
-              {[["💸", "Zero Commission"], ["👑", "100% Ownership"], ["🛡️", "Secured Payment"]].map(([icon, text]) => (
+              {[["💸", "0% Commission"], ["👑", "100% Ownership"], ["🛡️", "Secured Payment"]].map(([icon, text]) => (
                 <div key={text} className="flex items-center gap-2 text-sm font-medium text-slate-400">
                   <span>{icon}</span>{text}
                 </div>
@@ -328,13 +328,13 @@ export function LandingPage() {
               Everything You Need to <span className="lg:block"><span style={{ color: "#ff751f" }}>Start & Scale</span> Your Online Store</span>
             </h2>
             <p className="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">
-              A high-performance selling platform built for modern entrepreneurs. No middlemen, no hidden fees.
+              A high-performance e-commerce platform built for modern entrepreneurs. No middlemen, no hidden fees. Your Own Online Store, Your Sales and Your Profits.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { icon: "💰", title: "Zero Commission on Sales", desc: "We only take the Payment Handling Charges of the Payment Gateway.", color: "#ff751f" },
+              { icon: "💰", title: "Zero Commission on Sales", desc: "We don't charge commission on your sales. Your sales, your profit!", color: "#ff751f" },
               { icon: "⚡", title: "Direct Payments", desc: "Don't have to worry about a payment gateway. We've got you covered.", color: "#6366f1" },
               { icon: "🛒", title: "Exclusive Storefront", desc: "Get a dedicated storefront exclusively for your business in under 10 minutes.", color: "#10b981" },
               { icon: "📲", title: "Mobile First", desc: "Your store looks stunning on every device — phones, tablets, and desktops.", color: "#f59e0b" },
@@ -518,7 +518,7 @@ export function LandingPage() {
             <div className="mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-widest"
               style={{ background: "rgba(255,117,31,0.18)", color: "#ff9a5c", border: "1px solid rgba(255,117,31,0.3)" }}>
               <span className="inline-block h-2 w-2 rounded-full animate-pulse" style={{ background: "#ff751f" }} />
-              The ZENSOS Advantages
+              The ZENSOS Advantage
             </div>
             <h2 className="text-4xl font-black tracking-tight sm:text-5xl" style={{ color: "#0b183f" }}>
               Other Platforms vs <span style={{ color: "#ff751f" }}>ZENSOS</span>
@@ -543,7 +543,7 @@ export function LandingPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {[
-                    { feature: "Transaction Fees", other: "Heavy commissions (5% – 35% per order)", zensos: "0% Commission (Only Payment Handling Charges)" },
+                    { feature: "Transaction Fees", other: "Heavy commissions (5% – 35% per order)", zensos: "0% Commission (Only 3% Flat Payment Handling Charges)" },
                     { feature: "Payout Timeline", other: "Delayed settlements (7 – 28 business days)", zensos: "T+2 days (Direct-to-bank payments)" },
                     { feature: "Store Customization", other: "Rigid, cookie-cutter templates", zensos: "Flexible Banner Listing Services" },
                     { feature: "Product Merchandising", other: "Generic, uninspired product catalogs", zensos: "Smart Showcases with Recommended Sections" },
@@ -748,30 +748,27 @@ export function LandingPage() {
                 <button
                   type="button"
                   onClick={() => setPricingCycle("monthly")}
-                  className={`flex-1 sm:flex-initial px-3 sm:px-5 py-2.5 rounded-xl transition-all text-center justify-center flex items-center whitespace-nowrap ${
-                    pricingCycle === "monthly"
+                  className={`flex-1 sm:flex-initial px-3 sm:px-5 py-2.5 rounded-xl transition-all text-center justify-center flex items-center whitespace-nowrap ${pricingCycle === "monthly"
                       ? "bg-[#0b183f] text-white shadow-sm font-extrabold"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   <span>Monthly Billing</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPricingCycle("quarterly")}
-                  className={`flex-1 sm:flex-initial px-3 sm:px-5 py-2.5 rounded-xl transition-all flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 text-center ${
-                    pricingCycle === "quarterly"
+                  className={`flex-1 sm:flex-initial px-3 sm:px-5 py-2.5 rounded-xl transition-all flex flex-wrap sm:flex-nowrap items-center justify-center gap-1.5 text-center ${pricingCycle === "quarterly"
                       ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md font-extrabold"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   <span className="whitespace-nowrap">Quarterly (3 Months)</span>
                   <span
-                    className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider whitespace-nowrap transition-colors ${
-                      pricingCycle === "quarterly"
+                    className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-wider whitespace-nowrap transition-colors ${pricingCycle === "quarterly"
                         ? "bg-white text-orange-600 shadow-sm"
                         : "bg-orange-100 text-orange-700"
-                    }`}
+                      }`}
                   >
                     🎁 Complimentary Offer
                   </span>
@@ -1270,10 +1267,11 @@ export function LandingPage() {
                   style={{ maxWidth: "9rem" }}
                 />
               </div>
+              <p className="mb-2 text-sm font-semibold leading-relaxed text-white lg:pr-[115px]">
+                Your Store. Your Sales. Your Profit.
+              </p>
               <p className="mb-5 text-sm leading-relaxed text-slate-400 lg:pr-[115px]">
-                <span className="block lg:inline lg:whitespace-nowrap">Super-easy, plug-n-play</span>{" "}
-                <span className="block lg:inline lg:whitespace-nowrap">e-commerce platform</span>{" "}
-                <span className="block lg:inline lg:whitespace-nowrap">with 0% commission</span>
+                Get your own online store up and running, with 0% commission on your sales
               </p>
               {/* <div className="flex gap-3">
                 {[
